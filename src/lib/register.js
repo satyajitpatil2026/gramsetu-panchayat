@@ -192,6 +192,7 @@ export function seedRegister() {
 }
 // Each write reads the latest committed village in one IndexedDB transaction.
 let dbPromise, initialPromise;
+let joinedRegister = false;
 const channel =
   typeof BroadcastChannel === "function"
     ? new BroadcastChannel("gramsetu-register")
@@ -239,22 +240,30 @@ async function transaction(change) {
     const tx = db.transaction("register", "readwrite"),
       store = tx.objectStore("register");
     let data, failure;
+    let replacedRevision = false;
     const get = store.get("village");
     get.onsuccess = () => {
       try {
         const record = get.result;
-        const fresh = !record || record.version !== base.version;
+        // An already-open tab adopts a revision installed by a newer tab.
+        replacedRevision =
+          !!record && !joinedRegister && record.version !== base.version;
+        const fresh = !record || replacedRevision;
         data = fresh ? structuredClone(base.data) : record.data;
         if (change) change(data);
         if (change || fresh)
-          store.put({ version: base.version, data }, "village");
+          store.put(
+            { version: fresh ? base.version : record.version, data },
+            "village",
+          );
       } catch (e) {
         failure = e;
         tx.abort();
       }
     };
     tx.oncomplete = () => {
-      if (change) {
+      joinedRegister = true;
+      if (change || replacedRevision) {
         channel?.postMessage("update");
         window.dispatchEvent(new Event(eventName));
       }
