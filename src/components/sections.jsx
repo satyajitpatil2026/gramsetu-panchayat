@@ -196,16 +196,18 @@ export function Registers({ data, view, addHouse, filter = "" }) {
     </>
   );
 }
-export function Officials({ data, edit, remove }) {
+export function Officials({ data, edit, remove, canManage }) {
   return (
     <>
       <PageHead
         title="Panchayat members"
-        sub="The elected representatives and officers serving the village."
+        sub="Sonwadi Gram Panchayat · Satara district, Maharashtra"
         action={
-          <Btn onClick={() => edit({ kind: "official" })}>
-            <Plus size={16} /> Add member
-          </Btn>
+          canManage && (
+            <Btn onClick={() => edit({ kind: "official" })}>
+              <Plus size={16} /> Add member
+            </Btn>
+          )
         }
       />
       <Panel>
@@ -220,22 +222,26 @@ export function Officials({ data, edit, remove }) {
                   {o.ward === "Village-wide" ? o.ward : "Ward " + o.ward}
                 </small>
               </div>
-              <button
-                className="icon-btn"
-                aria-label={"Edit " + o.name}
-                onClick={() => edit({ kind: "official", id: o.id })}
-              >
-                <Pencil size={16} />
-              </button>
-              <button
-                className="icon-btn danger-icon"
-                aria-label={"Delete " + o.name}
-                onClick={() =>
-                  remove({ kind: "official", id: o.id, name: o.name })
-                }
-              >
-                <Trash2 size={16} />
-              </button>
+              {canManage && (
+                <>
+                  <button
+                    className="icon-btn"
+                    aria-label={"Edit " + o.name}
+                    onClick={() => edit({ kind: "official", id: o.id })}
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    className="icon-btn danger-icon"
+                    aria-label={"Delete " + o.name}
+                    onClick={() =>
+                      remove({ kind: "official", id: o.id, name: o.name })
+                    }
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </>
+              )}
             </div>
           ))}
           {!data.officials.length && (

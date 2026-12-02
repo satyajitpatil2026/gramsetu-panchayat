@@ -24,9 +24,15 @@ import { Brand, Btn, Panel, go } from "./components/common";
 import {
   Dialog,
   DialogContent,
+  DialogNavigationContext,
   DialogTitle,
   DialogDescription,
 } from "./components/ui/dialog";
+import {
+  BottomNavigation,
+  Profile,
+  ResidentHome,
+} from "./components/bottom-navigation";
 import { Overview } from "./components/overview";
 import {
   Registers,
@@ -67,6 +73,9 @@ Object.assign(titles, {
   resident: "Resident portal",
   login: "Sign in",
   workspace: "Demo workspace",
+  profile: "Profile",
+  home: "Home",
+  "add-household": "Add household",
 });
 const route = () =>
   location.hash.slice(1).replace(/^\//, "").split("/").filter(Boolean);
@@ -76,9 +85,19 @@ function initialSession() {
     if (v) return v;
   } catch {}
   return {
-    role: ["login", "resident"].includes(route()[0]) ? "guest" : "admin",
+    role: [
+      "login",
+      "resident",
+      "home",
+      "profile",
+      "add-household",
+      "officials",
+    ].includes(route()[0])
+      ? "guest"
+      : "admin",
   };
 }
+const narrowScreen = window.matchMedia("(max-width: 900px)");
 function App() {
   const [path, changePath] = useState(route),
     [session, setSession] = useState(initialSession),
@@ -86,11 +105,24 @@ function App() {
     [loadError, setLoadError] = useState(""),
     [modal, setModal] = useState(null),
     [drawer, setDrawer] = useState(false),
+    [mobile, setMobile] = useState(narrowScreen.matches),
     [collapsed, collapse] = useState(false),
     [toast, setToast] = useState(null),
+    toggleRef = useRef(),
     timer = useRef(),
     main = useRef();
   const [r = "overview", id, tab] = path;
+  useEffect(() => {
+    sessionStorage.setItem("gramsetu-session", JSON.stringify(session));
+  }, [session]);
+  useEffect(() => {
+    function resize(e) {
+      setMobile(e.matches);
+      if (!e.matches) setDrawer(false);
+    }
+    narrowScreen.addEventListener("change", resize);
+    return () => narrowScreen.removeEventListener("change", resize);
+  }, []);
   useEffect(() => {
     function onHash() {
       changePath(route());
@@ -136,17 +168,37 @@ function App() {
   }
   function auth(role, houseId) {
     const s = { role, houseId };
-    sessionStorage.setItem("gramsetu-session", JSON.stringify(s));
     setSession(s);
   }
   function signIn(role, houseId) {
     auth(role, houseId);
-    go(role === "admin" ? "overview" : "resident/" + houseId);
+    go(
+      role === "admin"
+        ? r === "add-household"
+          ? "add-household"
+          : "overview"
+        : "resident/" + houseId,
+    );
+  }
+  function signOut() {
+    auth("guest");
+    setDrawer(false);
+    setModal(null);
+    go("login");
   }
   const publicRoute = r === "resident" || r === "login",
     admin = session.role === "admin" && !publicRoute;
   const chosenRoute =
-    !admin && !publicRoute && !["benefits", "docs"].includes(r)
+    !admin &&
+    !publicRoute &&
+    ![
+      "benefits",
+      "docs",
+      "officials",
+      "profile",
+      "home",
+      "add-household",
+    ].includes(r)
       ? session.role === "resident"
         ? "resident"
         : "login"
@@ -166,7 +218,7 @@ function App() {
     const redirect = modal?.type === "delete" && modal.kind === "house";
     setModal(null);
     notify(msg);
-    if (redirect) go("households");
+    if (redirect || r === "add-household") go("households");
   }
   const active = chosenRoute === "house" ? "households" : chosenRoute;
   const navGroups = admin
@@ -187,6 +239,43 @@ function App() {
           ],
         ],
       ];
+  const staff = session.role === "admin";
+  const resident = session.role === "resident";
+  const householdRoute = staff
+    ? "households"
+    : resident
+      ? "resident/" + session.houseId
+      : r === "resident" && id
+        ? "resident/" + id
+        : "login";
+  const bottomActive = {
+    overview: "home",
+    home: "home",
+    households: "households",
+    house: "households",
+    resident: "households",
+    officials: "panchayat",
+    profile: "profile",
+    login: "profile",
+    "add-household": "add",
+  }[chosenRoute];
+  const bottomNav = (
+    <BottomNavigation
+      staff={staff}
+      home={staff ? "overview" : "home"}
+      household={householdRoute}
+      collapsed={collapsed}
+      active={
+        modal?.kind === "house" && modal.type === "edit" && !modal.houseId
+          ? "add"
+          : bottomActive
+      }
+      dismiss={() => {
+        setDrawer(false);
+        setModal(null);
+      }}
+    />
+  );
   function navigation() {
     return (
       <>
@@ -200,7 +289,7 @@ function App() {
             <small>Gram Panchayat</small>
           </div>
         </div>
-        <nav>
+        <nav aria-label="Village menu">
           {navGroups.map(([label, items]) => (
             <div className="nav-group" key={label}>
               <h3>{label}</h3>
@@ -250,11 +339,7 @@ function App() {
               <button
                 className="icon-btn"
                 aria-label="Sign out"
-                onClick={() => {
-                  auth("guest");
-                  setDrawer(false);
-                  go("login");
-                }}
+                onClick={signOut}
               >
                 <LogOut size={15} />
               </button>
@@ -287,6 +372,7 @@ function App() {
       </Panel>
     );
   else if (
+    (chosenRoute === "add-household" && !admin) ||
     chosenRoute === "login" ||
     (chosenRoute === "resident" && !residentOpen)
   )
@@ -296,17 +382,33 @@ function App() {
         data={data}
         houseId={r === "resident" ? id : null}
         onLogin={signIn}
-        staffDefault={r === "login" && id === "staff"}
+        staffDefault={
+          r === "add-household" || (r === "login" && id === "staff")
+        }
       />
+    );
+  else if (chosenRoute === "profile")
+    content = (
+      <Profile
+        session={session}
+        household={data.houses.find((h) => h.id === session.houseId)}
+        signOut={signOut}
+      />
+    );
+  else if (chosenRoute === "home")
+    content = (
+      <ResidentHome householdRoute={householdRoute} signedIn={resident} />
     );
   else if (chosenRoute === "overview")
     content = <Overview data={data} addHouse={addHouse} />;
-  else if (["households", "taxes", "residents"].includes(chosenRoute))
+  else if (
+    ["households", "taxes", "residents", "add-household"].includes(chosenRoute)
+  )
     content = (
       <Registers
         key={r + "/" + id}
         data={data}
-        view={r}
+        view={r === "add-household" ? "households" : r}
         addHouse={addHouse}
         filter={id}
       />
@@ -331,7 +433,9 @@ function App() {
       />
     );
   } else if (chosenRoute === "officials")
-    content = <Officials data={data} edit={edit} remove={remove} />;
+    content = (
+      <Officials data={data} edit={edit} remove={remove} canManage={admin} />
+    );
   else if (chosenRoute === "qr")
     content = (
       <Studio key={id} data={data} initialId={id} run={run} notify={notify} />
@@ -352,89 +456,109 @@ function App() {
     modal?.type === "pay"
       ? data?.houses.find((h) => h.id === modal.houseId)
       : null;
+  const addFromRoute = !!data && admin && r === "add-household";
+  const editor =
+    modal?.type === "edit"
+      ? modal
+      : addFromRoute
+        ? { type: "edit", kind: "house" }
+        : null;
+  function closeEditor() {
+    setModal(null);
+    if (addFromRoute) go("households");
+  }
   return (
-    <div className={"app " + (collapsed ? "sidebar-collapsed" : "")}>
-      <a
-        href="#main-content"
-        className="skip-link"
-        onClick={(e) => {
-          e.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        Skip to content
-      </a>
-      <aside className="sidebar">{navigation()}</aside>
-      <Dialog open={drawer} onOpenChange={setDrawer}>
-        <DialogContent className="mobile-drawer">
-          <DialogTitle className="sr-only">Village navigation</DialogTitle>
-          <DialogDescription className="sr-only">
-            Choose a village service.
-          </DialogDescription>
-          {navigation()}
-        </DialogContent>
-      </Dialog>
-      <div className="main-shell">
-        <header className="topbar">
-          <button
-            className="icon-btn sidebar-toggle"
-            aria-label="Toggle navigation"
-            onClick={() =>
-              window.matchMedia("(max-width: 900px)").matches
-                ? setDrawer(true)
-                : collapse(!collapsed)
-            }
+    <DialogNavigationContext.Provider value={bottomNav}>
+      <div className={"app " + (collapsed ? "sidebar-collapsed" : "")}>
+        <a
+          href="#main-content"
+          className="skip-link"
+          onClick={(e) => {
+            e.preventDefault();
+            main.current?.focus();
+          }}
+        >
+          Skip to content
+        </a>
+        <aside className="sidebar">{navigation()}</aside>
+        <Dialog open={drawer} onOpenChange={setDrawer}>
+          <DialogContent
+            placement="drawer"
+            className="mobile-drawer"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              toggleRef.current?.focus({ preventScroll: true });
+            }}
           >
-            <PanelLeft size={18} />
-          </button>
-          <i className="top-rule" />
-          <span className="crumb-first">
-            {admin ? "Workspace" : "Village portal"}
-          </span>
-          <ChevronRight size={13} className="crumb-arrow" />
-          <b className="crumb-last">{title}</b>
-          <div className="top-right">
-            <span className="header-date">
-              <CalendarDays size={15} />
-              {day(new Date())}
+            <DialogTitle className="sr-only">Village navigation</DialogTitle>
+            <DialogDescription className="sr-only">
+              Choose a village service.
+            </DialogDescription>
+            {navigation()}
+          </DialogContent>
+        </Dialog>
+        <div className="main-shell">
+          <header className="topbar">
+            <button
+              ref={toggleRef}
+              className="icon-btn sidebar-toggle"
+              aria-label="Toggle navigation"
+              aria-expanded={mobile ? drawer : !collapsed}
+              onClick={() => (mobile ? setDrawer(true) : collapse(!collapsed))}
+            >
+              <PanelLeft size={18} />
+            </button>
+            <i className="top-rule" />
+            <span className="crumb-first">
+              {admin ? "Workspace" : "Village portal"}
             </span>
-            <span className="demo-badge">
-              <i /> Demo mode
-            </span>
-          </div>
-        </header>
-        <main id="main-content" ref={main} tabIndex="-1">
-          {content}
-        </main>
-        <footer className="footer">
-          <span>GramSetu · Sonwadi Gram Panchayat</span>
-          <span>Satara, Maharashtra</span>
-        </footer>
-      </div>
-      {modal?.type === "edit" && admin && (
-        <Editor
-          form={modal}
-          data={data}
-          close={() => setModal(null)}
-          done={done}
-        />
-      )}
-      {modal?.type === "delete" && admin && (
-        <DeleteRecord form={modal} close={() => setModal(null)} done={done} />
-      )}
-      {paying && (
-        <Payment house={paying} close={() => setModal(null)} done={done} />
-      )}
-      {toast && (
-        <div className={"toast " + (toast.bad ? "bad" : "")} role="status">
-          <CheckCircle2 size={18} />
-          {toast.message}
-          <button aria-label="Dismiss message" onClick={() => setToast(null)}>
-            <X size={14} />
-          </button>
+            <ChevronRight size={13} className="crumb-arrow" />
+            <b className="crumb-last">{title}</b>
+            <div className="top-right">
+              <span className="header-date">
+                <CalendarDays size={15} />
+                {day(new Date())}
+              </span>
+              <span className="demo-badge">
+                <i /> Demo mode
+              </span>
+            </div>
+          </header>
+          <main id="main-content" ref={main} tabIndex="-1">
+            {content}
+          </main>
+          <footer className="footer">
+            <span>GramSetu · Sonwadi Gram Panchayat</span>
+            <span>Satara, Maharashtra</span>
+          </footer>
         </div>
-      )}
-    </div>
+        {!drawer && !modal && !addFromRoute && bottomNav}
+        {editor && admin && (
+          <Editor
+            key={[editor.kind, editor.houseId, editor.id].join("/")}
+            form={editor}
+            data={data}
+            close={closeEditor}
+            done={done}
+          />
+        )}
+        {modal?.type === "delete" && admin && (
+          <DeleteRecord form={modal} close={() => setModal(null)} done={done} />
+        )}
+        {paying && (
+          <Payment house={paying} close={() => setModal(null)} done={done} />
+        )}
+        {toast && (
+          <div className={"toast " + (toast.bad ? "bad" : "")} role="status">
+            <CheckCircle2 size={18} />
+            {toast.message}
+            <button aria-label="Dismiss message" onClick={() => setToast(null)}>
+              <X size={14} />
+            </button>
+          </div>
+        )}
+      </div>
+    </DialogNavigationContext.Provider>
   );
 }
 createRoot(document.getElementById("root")).render(<App />);

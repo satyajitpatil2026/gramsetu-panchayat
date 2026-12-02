@@ -36,6 +36,8 @@
   --bg: #f8f9f6;
   --paper: #fff;
   --side: 226px;
+  --dock-height: 70px;
+  --dock-space: calc(var(--dock-height) + env(safe-area-inset-bottom, 0px));
   font-family: "DM Sans Variable", "Noto Sans Devanagari Variable", sans-serif;
   color: var(--ink);
   background: var(--bg);
@@ -269,6 +271,7 @@ small {
   margin-left: auto;
 }
 .main-shell {
+  padding-bottom: var(--dock-space);
   margin-left: var(--side);
   min-height: 100vh;
   display: flex;
@@ -351,6 +354,7 @@ small {
   display: none;
 }
 .sidebar-collapsed .main-shell {
+  padding-bottom: var(--dock-space);
   margin-left: 0;
 }
 .main-shell main {
@@ -1166,7 +1170,7 @@ select,
 }
 .modal {
   background: #fff;
-  max-height: 90dvh;
+  max-height: calc(100% - 20px);
   overflow: auto;
   border-radius: 12px;
   gap: 10px;
@@ -1250,7 +1254,7 @@ select,
 }
 .toast {
   position: fixed;
-  bottom: 20px;
+  bottom: calc(var(--dock-space) + 10px);
   left: 50%;
   transform: translateX(-50%);
   background: #1a4835;
@@ -1271,22 +1275,154 @@ select,
 .toast button {
   margin-left: 8px;
 }
+.dialog-frame {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  height: 100dvh;
+  z-index: 51;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  /* Radix enables pointer events on the focus scope. Only its surfaces should receive them. */
+  pointer-events: none !important;
+  outline: none;
+}
+.dialog-surface {
+  position: relative;
+  min-height: 0;
+  pointer-events: auto;
+  background: white;
+}
+.center-surface {
+  place-self: center;
+  display: grid;
+  width: min(32rem, calc(100% - 2rem));
+  border: 1px solid var(--line);
+  padding: 24px;
+  box-shadow: 0 8px 28px #172a2124;
+  overscroll-behavior: contain;
+}
 .mobile-drawer {
+  grid-row: 1;
+  justify-self: start;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  width: min(285px, 88vw);
+  padding: max(20px, env(safe-area-inset-top)) 15px 0
+    max(15px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--line);
+}
+.mobile-drawer > [data-slot="dialog-close"] {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  right: 4px;
+  top: max(4px, env(safe-area-inset-top));
+}
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0 var(--side);
+  z-index: 25;
+  pointer-events: auto;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding-inline: max(4px, env(safe-area-inset-left))
+    max(4px, env(safe-area-inset-right));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-nav.expanded {
   left: 0;
-  top: 0;
-  transform: none;
-  translate: 0 0;
-  width: 270px;
-  height: 100dvh;
-  max-width: 85vw;
-  padding: 24px 15px 0;
-  gap: 0;
-  border-radius: 0;
-  overflow: auto;
-  background: white;
+}
+.dialog-frame > .bottom-nav {
+  position: static;
+  grid-row: 2;
+  margin-left: var(--side);
+}
+.dialog-frame > .bottom-nav.expanded {
+  margin-left: 0;
+}
+.bottom-nav-items {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-inline: auto;
+  max-width: 48rem;
+}
+.bottom-nav a {
+  min-width: 0;
+  min-height: calc(var(--dock-height) - 1px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 1px;
+  color: #536459;
+  font-size: 0.78rem;
+  font-weight: 560;
+  line-height: 1.05;
+  text-align: center;
+  border-radius: 6px;
+}
+.bottom-nav a:focus-visible {
+  outline-offset: -3px;
+}
+.bottom-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 29px;
+  border-radius: 12px;
+}
+.bottom-icon svg {
+  stroke-width: 1.8;
+}
+.bottom-nav a[aria-current="page"] {
+  color: var(--green);
+  font-weight: 720;
+}
+.bottom-nav a[aria-current="page"] .bottom-icon,
+.bottom-nav a:hover .bottom-icon {
+  background: #e8f2e8;
+}
+.bottom-nav .bottom-add {
+  color: var(--green);
+  font-weight: 680;
+}
+.bottom-nav .bottom-add .bottom-icon {
+  background: var(--green);
+  color: white;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+}
+.bottom-nav .bottom-add:hover .bottom-icon {
+  background: #174832;
+}
+.account-panel {
+  max-width: 44rem;
+}
+html {
+  scroll-padding-bottom: calc(var(--dock-space) + 10px);
+}
+@media (max-width: 900px) {
+  .bottom-nav {
+    left: 0;
+  }
+  .dialog-frame > .bottom-nav {
+    margin-left: 0;
+  }
+}
+@media (max-width: 400px) {
+  .bottom-nav a {
+    font-size: 0.74rem;
+  }
+  .bottom-add > span:last-child {
+    max-width: 100%;
+  }
 }
 .mobile-drawer > .brand {
   margin-top: 5px;
