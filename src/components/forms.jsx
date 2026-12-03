@@ -9,7 +9,7 @@ import {
   money,
   total,
   findHouse,
-  pay,
+  payHousehold,
   saveHouse,
   updateRegister,
 } from "../lib/register";
@@ -20,7 +20,9 @@ export function Editor({ form, data, close, done }) {
       ? house
       : form.kind === "person"
         ? house?.people.find((p) => p.id === form.id)
-        : data.officials.find((o) => o.id === form.id);
+        : (form.kind === "honour" ? data.honours : data.officials).find(
+            (o) => o.id === form.id,
+          );
   const [values, setValues] = useState(() => {
     if (form.kind === "house")
       return existing
@@ -44,6 +46,10 @@ export function Editor({ form, data, close, done }) {
             card: "PHH",
             health: "Review pending",
           };
+    if (form.kind === "honour")
+      return existing
+        ? { ...existing }
+        : { name: "", field: "Sport", achievement: "" };
     if (form.kind === "person")
       return existing
         ? { ...existing }
@@ -62,6 +68,7 @@ export function Editor({ form, data, close, done }) {
     house: "household",
     person: "resident",
     official: "Panchayat member",
+    honour: "achievement",
   }[form.kind];
   async function submit(e) {
     e.preventDefault();
@@ -86,7 +93,11 @@ export function Editor({ form, data, close, done }) {
         if (form.kind === "person") v.age = Number(v.age);
         const target =
           form.kind === "person" ? findHouse(d, form.houseId) : null;
-        const list = target ? target.people : d.officials;
+        const list = target
+          ? target.people
+          : form.kind === "honour"
+            ? d.honours
+            : d.officials;
         if (form.id) {
           const i = list.findIndex((x) => x.id === form.id);
           if (i < 0)
@@ -206,6 +217,26 @@ export function Editor({ form, data, close, done }) {
                   Listed on the ration card
                 </label>
               </>
+            ) : form.kind === "honour" ? (
+              <>
+                <Field
+                  label="Category"
+                  {...bind("field")}
+                  options={[
+                    "Sport",
+                    "Service",
+                    "Community",
+                    "Education",
+                    "Arts",
+                  ]}
+                />
+                <Field
+                  label="Achievement"
+                  required
+                  maxLength={160}
+                  {...bind("achievement")}
+                />
+              </>
             ) : (
               <div className="field-grid">
                 <Field label="Office" {...bind("role")} options={roles} />
@@ -249,7 +280,9 @@ export function DeleteRecord({ form, close, done }) {
           const h = findHouse(d, form.houseId);
           h.people = h.people.filter((p) => p.id !== form.id);
           h.updated = new Date().toISOString();
-        } else d.officials = d.officials.filter((o) => o.id !== form.id);
+        } else if (form.kind === "honour")
+          d.honours = d.honours.filter((o) => o.id !== form.id);
+        else d.officials = d.officials.filter((o) => o.id !== form.id);
       });
       done("Record deleted.");
     } catch (e) {
@@ -289,7 +322,7 @@ export function Payment({ house, close, done }) {
   async function confirm() {
     setBusy(true);
     try {
-      await updateRegister((d) => pay(d, house.id, selected, owed));
+      await payHousehold(house.id, selected, owed);
       done("Demo payment recorded. Your receipt is ready.");
     } catch (e) {
       setErr(e.message);

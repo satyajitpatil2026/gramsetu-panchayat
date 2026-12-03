@@ -35,6 +35,8 @@ import {
   taxTypes,
   rationKg,
   fiscalYear,
+  authenticate,
+  householdDemoPin,
 } from "../lib/register";
 import { receiptPdf, demandPdf } from "../lib/documents";
 export function Household({
@@ -122,6 +124,9 @@ export function Household({
                   ["Locality", h.address],
                   ["Ward", h.ward],
                   ["Property type", h.property],
+                  ...(admin
+                    ? [["Resident demo PIN", householdDemoPin(h)]]
+                    : []),
                   ["Households at address", h.families],
                   ["Registered residents", h.people.length],
                 ]}
@@ -345,28 +350,23 @@ export function Household({
     </>
   );
 }
-export function Login({ data, houseId, onLogin, staffDefault = false }) {
-  const h = data.houses.find((x) => x.id === houseId),
-    [staff, setStaff] = useState(staffDefault),
-    [no, setNo] = useState(h?.no || ""),
+export function Login({ houseId, onLogin, staff = false, reason = "" }) {
+  const [no, setNo] = useState(""),
     [pin, setPin] = useState(""),
-    [err, setErr] = useState("");
-  function submit(e) {
+    [err, setErr] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function submit(e) {
     e.preventDefault();
-    if (pin !== (staff ? "2026" : "1234")) {
-      setErr("Enter the demo PIN displayed below.");
-      return;
+    if (busy) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const view = await authenticate({ staff, houseId, number: no, pin });
+      onLogin(view);
+    } catch (e) {
+      setErr(e.message);
+      setBusy(false);
     }
-    const record = staff
-      ? null
-      : data.houses.find((x) => x.no.toLowerCase() === no.trim().toLowerCase());
-    if (!staff && (!record || (houseId && record.id !== houseId))) {
-      setErr(
-        "This house is unavailable in this browser’s register. Check the number or ask the administrator to publish the updated register.",
-      );
-      return;
-    }
-    onLogin(staff ? "admin" : "resident", record?.id);
   }
   return (
     <div className="login-wrap">
@@ -374,75 +374,53 @@ export function Login({ data, houseId, onLogin, staffDefault = false }) {
         <span className="icon-tile sage">
           <House size={24} />
         </span>
-        <h1>{staff ? "Staff sign-in" : "Resident sign-in"}</h1>
+        <h1>{staff ? "Super admin sign-in" : "Resident sign-in"}</h1>
         <p>
-          {staff
-            ? "Open the Gram Panchayat administration workspace."
-            : "Sign in to view your household record, ration provisions and tax dues."}
+          {reason ||
+            (staff
+              ? "Manage village records, nameplates and resident complaints."
+              : "Access your family, household services and complaints.")}
         </p>
-        {!houseId && (
-          <div className="login-tabs">
-            <button
-              className={!staff ? "active" : ""}
-              onClick={() => {
-                setStaff(false);
-                setErr("");
-                setPin("");
-              }}
-            >
-              Resident
-            </button>
-            <button
-              className={staff ? "active" : ""}
-              onClick={() => {
-                setStaff(true);
-                setErr("");
-                setPin("");
-              }}
-            >
-              Panchayat staff
-            </button>
-          </div>
-        )}
         <form className="form-stack" onSubmit={submit}>
-          {!staff && (
+          {!staff && !houseId && (
             <Field
               label="House number"
               value={no}
               onChange={setNo}
-              placeholder="e.g. 799"
               required
-              readOnly={!!h}
               maxLength={16}
+              autoComplete="username"
+              placeholder="e.g. 799"
             />
           )}
           <Field
             label="Demo PIN"
             value={pin}
             onChange={setPin}
+            required
             type="password"
             inputMode="numeric"
-            pattern="[0-9]{4}"
-            maxLength={4}
-            required
-            autoComplete="off"
+            minLength={4}
+            maxLength={6}
+            pattern="[0-9]{4,6}"
+            autoComplete="current-password"
           />
           {err && (
             <p className="error" role="alert">
               {err}
             </p>
           )}
-          <Btn type="submit">
-            <LogIn size={16} /> Sign in
+          <Btn type="submit" disabled={busy}>
+            <LogIn size={16} />
+            {busy ? "Signing in…" : "Sign in"}
           </Btn>
         </form>
         <div className="notice">
           {staff
-            ? "Staff demo PIN: 2026."
-            : h
-              ? "Demo PIN: 1234."
-              : "Try house 799 with demo PIN 1234."}{" "}
-          Use fictional data only.
+            ? "Use the super admin demo PIN supplied by the presenter."
+            : !houseId || houseId === "sw-799"
+              ? "Demo household 799 · PIN 1234."
+              : "Enter the resident PIN issued for this house."}
         </div>
       </Panel>
     </div>

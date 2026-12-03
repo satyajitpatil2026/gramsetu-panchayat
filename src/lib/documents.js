@@ -109,7 +109,7 @@ export const qrData = (h) =>
     width: 560,
     margin: 4,
     errorCorrectionLevel: "M",
-    color: { dark: "#103c2e", light: "#ffffff" },
+    color: { dark: "#472036", light: "#ffffff" },
   });
 async function fonts() {
   await Promise.all([
@@ -164,7 +164,7 @@ export async function documentPdf(title, sections, filename) {
     [c, ctx] = canvas(w, h);
     ctx.fillStyle = "white";
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = "#184d39";
+    ctx.fillStyle = "#9b2a59";
     ctx.fillRect(0, 0, w, 16);
     ctx.font = type(34, 750);
     ctx.fillText("GramSetu", 82, 104);
@@ -199,7 +199,7 @@ export async function documentPdf(title, sections, filename) {
         finish();
         start();
       }
-      ctx.fillStyle = bold ? "#153f30" : "#26382e";
+      ctx.fillStyle = bold ? "#552138" : "#3c2b36";
       ctx.font = type(size, bold ? 700 : 450);
       ctx.fillText(line, 82, y);
       y += size * 1.55;
@@ -270,7 +270,7 @@ export async function platePdf(h) {
   img.src = src;
   await img.decode();
   const [c, ctx] = canvas(1560, 840);
-  ctx.fillStyle = "#173f33";
+  ctx.fillStyle = "#692748";
   ctx.fillRect(0, 0, 1560, 840);
   ctx.strokeStyle = "#c7ae70";
   ctx.lineWidth = 5;

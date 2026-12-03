@@ -18,8 +18,10 @@ import {
   CheckCircle2,
   X,
   FlaskConical,
+  MessageSquare,
+  LogIn,
 } from "lucide-react";
-import { getRegister, subscribe, day } from "./lib/register";
+import { getRegister, subscribe, day, endSession } from "./lib/register";
 import { Brand, Btn, Panel, go } from "./components/common";
 import {
   Dialog,
@@ -28,11 +30,9 @@ import {
   DialogTitle,
   DialogDescription,
 } from "./components/ui/dialog";
-import {
-  BottomNavigation,
-  Profile,
-  ResidentHome,
-} from "./components/bottom-navigation";
+import { BottomNavigation, Profile } from "./components/bottom-navigation";
+import { VillageHome, PublicPanchayat, Budget } from "./components/village";
+import { ComplaintForm, Complaints } from "./components/complaints";
 import { Overview } from "./components/overview";
 import {
   Registers,
@@ -53,6 +53,7 @@ const groups = [
       ["households", "Households", House],
       ["residents", "Residents", Users],
       ["taxes", "Tax collections", Wallet],
+      ["complaints", "Complaint inbox", MessageSquare],
     ],
   ],
   [
@@ -76,32 +77,42 @@ Object.assign(titles, {
   profile: "Profile",
   home: "Home",
   "add-household": "Add household",
+  "new-complaint": "Raise a complaint",
+  panchayat: "Gram Panchayat",
+  budget: "Village budget",
+  restricted: "Access restricted",
 });
 const route = () =>
   location.hash.slice(1).replace(/^\//, "").split("/").filter(Boolean);
-function initialSession() {
-  try {
-    const v = JSON.parse(sessionStorage.getItem("gramsetu-session"));
-    if (v) return v;
-  } catch {}
-  return {
-    role: [
-      "login",
-      "resident",
-      "home",
-      "profile",
-      "add-household",
-      "officials",
-    ].includes(route()[0])
-      ? "guest"
-      : "admin",
-  };
+const adminRoutes = [
+  "overview",
+  "households",
+  "residents",
+  "taxes",
+  "qr",
+  "workspace",
+  "house",
+  "add-household",
+];
+function viewRoute(requested, session, id) {
+  if (requested === "officials" && session.role !== "admin") return "panchayat";
+  if (requested === "overview" && session.role === "guest") return "home";
+  if (adminRoutes.includes(requested) && session.role !== "admin")
+    return session.role === "guest" ? "login" : "restricted";
+  if (requested === "resident") {
+    if (session.role !== "resident") return "login";
+    if (id && id !== session.houseId) return "restricted";
+  }
+  if (["new-complaint", "complaints"].includes(requested)) {
+    if (session.role === "guest") return "login";
+    if (session.role === "admin") return "complaints";
+  }
+  return requested;
 }
 const narrowScreen = window.matchMedia("(max-width: 900px)");
 function App() {
   const [path, changePath] = useState(route),
-    [session, setSession] = useState(initialSession),
-    [data, setData] = useState(null),
+    [view, setView] = useState({ session: { role: "guest" }, data: null }),
     [loadError, setLoadError] = useState(""),
     [modal, setModal] = useState(null),
     [drawer, setDrawer] = useState(false),
@@ -111,10 +122,13 @@ function App() {
     toggleRef = useRef(),
     timer = useRef(),
     main = useRef();
-  const [r = "overview", id, tab] = path;
+  const { session, data } = view;
+  const [r = "home", id, tab] = path;
+  const viewRequest = useRef(0);
   useEffect(() => {
-    sessionStorage.setItem("gramsetu-session", JSON.stringify(session));
-  }, [session]);
+    setModal(null);
+    setDrawer(false);
+  }, [session.role, session.houseId]);
   useEffect(() => {
     function resize(e) {
       setMobile(e.matches);
@@ -138,9 +152,10 @@ function App() {
     let current = true;
     async function retrieve() {
       try {
+        const revision = ++viewRequest.current;
         const d = await getRegister();
-        if (current) {
-          setData(d);
+        if (current && revision === viewRequest.current) {
+          setView(d);
           setLoadError("");
         }
       } catch (e) {
@@ -166,48 +181,33 @@ function App() {
       notify(e.message || "Could not complete the action. Please retry.", true);
     }
   }
-  function auth(role, houseId) {
-    const s = { role, houseId };
-    setSession(s);
+  function signIn(next) {
+    viewRequest.current++;
+    setView(next);
+    if (next.session.role === "admin")
+      go(adminRoutes.includes(r) ? path.join("/") : "overview");
+    else
+      go(
+        ["new-complaint", "complaints"].includes(r)
+          ? r
+          : "resident/" + next.session.houseId,
+      );
   }
-  function signIn(role, houseId) {
-    auth(role, houseId);
-    go(
-      role === "admin"
-        ? r === "add-household"
-          ? "add-household"
-          : "overview"
-        : "resident/" + houseId,
-    );
-  }
-  function signOut() {
-    auth("guest");
-    setDrawer(false);
+  async function signOut() {
+    viewRequest.current++;
+    setView({ session: { role: "guest" }, data: null });
     setModal(null);
-    go("login");
+    setDrawer(false);
+    go("home");
+    try {
+      setView(await endSession());
+    } catch (e) {
+      setLoadError(e.message);
+    }
   }
-  const publicRoute = r === "resident" || r === "login",
-    admin = session.role === "admin" && !publicRoute;
-  const chosenRoute =
-    !admin &&
-    !publicRoute &&
-    ![
-      "benefits",
-      "docs",
-      "officials",
-      "profile",
-      "home",
-      "add-household",
-    ].includes(r)
-      ? session.role === "resident"
-        ? "resident"
-        : "login"
-      : r;
-  const accessId = chosenRoute === "resident" ? id || session.houseId : null;
-  const residentOpen =
-    chosenRoute === "resident" &&
-    session.role === "resident" &&
-    session.houseId === accessId;
+  const admin = session.role === "admin",
+    resident = session.role === "resident";
+  const chosenRoute = viewRoute(r, session, id);
   function edit(form) {
     if (admin) setModal({ type: "edit", ...form });
   }
@@ -221,33 +221,42 @@ function App() {
     if (redirect || r === "add-household") go("households");
   }
   const active = chosenRoute === "house" ? "households" : chosenRoute;
-  const navGroups = admin
-    ? groups
-    : [
-        [
-          "Resident services",
-          [
-            [
-              session.role === "resident"
-                ? "resident/" + session.houseId
-                : "login",
-              session.role === "resident" ? "My household" : "Sign in",
-              House,
-            ],
-            ["benefits", "Government benefits", HandHeart],
-            ["docs", "Document library", FileText],
-          ],
-        ],
-      ];
-  const staff = session.role === "admin";
-  const resident = session.role === "resident";
-  const householdRoute = staff
+  const householdRoute = admin
     ? "households"
     : resident
       ? "resident/" + session.houseId
       : r === "resident" && id
         ? "resident/" + id
         : "login";
+  const navGroups = admin
+    ? groups
+    : [
+        [
+          "Village",
+          [
+            ["home", "Village home", House],
+            ["panchayat", "Gram Panchayat", Landmark],
+            ["budget", "Village budget", Wallet],
+            ["docs", "Document library", FileText],
+            ["benefits", "Government benefits", HandHeart],
+          ],
+        ],
+        resident
+          ? [
+              "Resident services",
+              [
+                [householdRoute, "My household", Users],
+                ["complaints", "My complaints", MessageSquare],
+              ],
+            ]
+          : [
+              "Sign in",
+              [
+                ["login", "Resident sign-in", UserRound],
+                ["login/staff", "Super admin sign-in", LogIn],
+              ],
+            ],
+      ];
   const bottomActive = {
     overview: "home",
     home: "home",
@@ -255,14 +264,17 @@ function App() {
     house: "households",
     resident: "households",
     officials: "panchayat",
+    budget: "budget",
+    "new-complaint": "add",
+    complaints: admin ? undefined : "add",
     profile: "profile",
     login: "profile",
     "add-household": "add",
   }[chosenRoute];
   const bottomNav = (
     <BottomNavigation
-      staff={staff}
-      home={staff ? "overview" : "home"}
+      staff={admin}
+      home={admin ? "overview" : "home"}
       household={householdRoute}
       collapsed={collapsed}
       active={
@@ -297,9 +309,25 @@ function App() {
                 <a
                   href={"#/" + key}
                   aria-current={
-                    active === key.split("/")[0] ? "page" : undefined
+                    (
+                      key.startsWith("login")
+                        ? chosenRoute === "login" &&
+                          key === (id === "staff" ? "login/staff" : "login")
+                        : active === key.split("/")[0]
+                    )
+                      ? "page"
+                      : undefined
                   }
-                  className={active === key.split("/")[0] ? "active" : ""}
+                  className={
+                    (
+                      key.startsWith("login")
+                        ? chosenRoute === "login" &&
+                          key === (id === "staff" ? "login/staff" : "login")
+                        : active === key.split("/")[0]
+                    )
+                      ? "active"
+                      : ""
+                  }
                   key={key}
                   onClick={() => setDrawer(false)}
                 >
@@ -312,8 +340,9 @@ function App() {
         </nav>
         <div className="side-bottom">
           {admin && (
-            <a href="#/login" className="portal-link">
-              <UserRound size={17} /> Resident portal <ExternalLink size={13} />
+            <a href="#/home" className="portal-link">
+              <Landmark size={17} /> Public village page{" "}
+              <ExternalLink size={13} />
             </a>
           )}
           {admin && (
@@ -328,7 +357,7 @@ function App() {
             <div>
               <b>
                 {admin
-                  ? "Administrator"
+                  ? "Super admin"
                   : session.role === "resident"
                     ? "Resident"
                     : "Guest"}
@@ -349,7 +378,10 @@ function App() {
       </>
     );
   }
-  const title = titles[chosenRoute] || "Page unavailable";
+  const title =
+    chosenRoute === "complaints" && resident
+      ? "My complaints"
+      : titles[chosenRoute] || "Page unavailable";
   useEffect(() => {
     document.title = title + " · GramSetu";
   }, [title]);
@@ -371,22 +403,49 @@ function App() {
         </div>
       </Panel>
     );
-  else if (
-    (chosenRoute === "add-household" && !admin) ||
-    chosenRoute === "login" ||
-    (chosenRoute === "resident" && !residentOpen)
-  )
+  else if (chosenRoute === "login") {
+    const staff =
+      (r === "login" && id === "staff") ||
+      (adminRoutes.includes(r) && r !== "overview");
     content = (
       <Login
         key={r + "/" + id}
-        data={data}
         houseId={r === "resident" ? id : null}
+        staff={staff}
         onLogin={signIn}
-        staffDefault={
-          r === "add-household" || (r === "login" && id === "staff")
+        reason={
+          ["new-complaint", "complaints"].includes(r)
+            ? "Sign in to report an issue or track your household’s complaints."
+            : ""
         }
       />
     );
+  } else if (chosenRoute === "restricted")
+    content = (
+      <Panel>
+        <div className="pad">
+          <h1>Access restricted</h1>
+          <p>
+            Your resident account opens your own household and family records.
+          </p>
+          <Btn onClick={() => go(householdRoute)}>Open my household</Btn>
+        </div>
+      </Panel>
+    );
+  else if (chosenRoute === "new-complaint")
+    content = <ComplaintForm house={data.houses[0]} done={notify} />;
+  else if (chosenRoute === "complaints")
+    content = (
+      <Complaints
+        items={data.complaints}
+        admin={admin}
+        run={run}
+        notify={notify}
+      />
+    );
+  else if (chosenRoute === "budget") content = <Budget run={run} />;
+  else if (chosenRoute === "panchayat")
+    content = <PublicPanchayat data={data} />;
   else if (chosenRoute === "profile")
     content = (
       <Profile
@@ -397,7 +456,7 @@ function App() {
     );
   else if (chosenRoute === "home")
     content = (
-      <ResidentHome householdRoute={householdRoute} signedIn={resident} />
+      <VillageHome data={data} session={session} edit={edit} remove={remove} />
     );
   else if (chosenRoute === "overview")
     content = <Overview data={data} addHouse={addHouse} />;
@@ -414,7 +473,7 @@ function App() {
       />
     );
   else if (["house", "resident"].includes(chosenRoute)) {
-    const hid = admin ? id : accessId,
+    const hid = admin ? id : session.houseId,
       section = ["details", "residents", "taxes", "ration"].includes(tab)
         ? tab
         : "details";

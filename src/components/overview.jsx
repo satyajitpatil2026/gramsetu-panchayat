@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  MessageSquare,
   House,
   Users,
   Wallet,
@@ -83,6 +84,19 @@ export function Overview({ data, addHouse }) {
           </button>
         ))}
       </div>
+      <button className="inbox-shortcut" onClick={() => go("complaints")}>
+        <span className="icon-tile sage">
+          <MessageSquare size={20} />
+        </span>
+        <span>
+          <b>Resident complaint inbox</b>
+          <small>
+            {data.complaints.filter((c) => c.status !== "Resolved").length} open
+            · {data.complaints.length} total
+          </small>
+        </span>
+        <ChevronRight size={17} />
+      </button>
       <div className="dashboard-grid">
         <Panel className="registry-panel">
           <SectionHead

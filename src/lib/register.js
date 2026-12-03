@@ -53,6 +53,26 @@ export const rationKg = (h) =>
     : h.card === "PHH"
       ? h.people.filter((p) => p.ration).length * 5
       : 0;
+const demoHonours = [
+  {
+    id: "honour-sport",
+    field: "Sport",
+    name: "Vaidehi Jadhav",
+    achievement: "District wrestling gold medallist",
+  },
+  {
+    id: "honour-service",
+    field: "Service",
+    name: "Nikhil Shinde",
+    achievement: "Recognised for service in the armed forces",
+  },
+  {
+    id: "honour-community",
+    field: "Community",
+    name: "Meera Pawar",
+    achievement: "Village award for water conservation",
+  },
+];
 const firstNames = [
   "Sunita",
   "Rajesh",
@@ -234,13 +254,18 @@ function initial() {
       });
   return initialPromise;
 }
-async function transaction(change) {
+const sessionKey = "gramsetu-demo-ticket-v2";
+const guest = Object.freeze({ role: "guest" });
+
+async function transaction(write, operation) {
   const [db, base] = await Promise.all([database(), initial()]);
   return new Promise((resolve, reject) => {
     const tx = db.transaction("register", "readwrite"),
       store = tx.objectStore("register");
-    let data, failure;
+    let result, failure;
     let replacedRevision = false;
+    const ticket = sessionStorage.getItem(sessionKey);
+    const auth = store.get(ticket ? "session/" + ticket : "guest");
     const get = store.get("village");
     get.onsuccess = () => {
       try {
@@ -249,9 +274,15 @@ async function transaction(change) {
         replacedRevision =
           !!record && !joinedRegister && record.version !== base.version;
         const fresh = !record || replacedRevision;
-        data = fresh ? structuredClone(base.data) : record.data;
-        if (change) change(data);
-        if (change || fresh)
+        const data = fresh ? structuredClone(base.data) : record.data;
+        data.complaints ??= [];
+        data.honours ??= structuredClone(demoHonours);
+        const session = auth.result || guest;
+        const valid =
+          session.role !== "resident" ||
+          data.houses.some((h) => h.id === session.houseId);
+        result = operation(data, valid ? session : guest, store, ticket);
+        if (write || fresh)
           store.put(
             { version: fresh ? base.version : record.version, data },
             "village",
@@ -263,19 +294,154 @@ async function transaction(change) {
     };
     tx.oncomplete = () => {
       joinedRegister = true;
-      if (change || replacedRevision) {
+      if (write || replacedRevision) {
         channel?.postMessage("update");
         window.dispatchEvent(new Event(eventName));
       }
-      resolve(data);
+      resolve(result);
     };
     tx.onabort = () =>
       reject(failure || tx.error || Error("The register could not be saved."));
     tx.onerror = () => reject(failure || tx.error);
   });
 }
-export const getRegister = () => transaction(null);
-export const updateRegister = (change) => transaction(change);
+function requireAdmin(session) {
+  if (session.role !== "admin") throw Error("Super admin sign-in is required.");
+}
+function scopedRegister(data, session) {
+  const villageStats = {
+    houses: data.houses.length,
+    residents: total(data.houses.map((h) => h.people.length)),
+    wards: new Set(data.houses.map((h) => h.ward)).size,
+  };
+  if (session.role === "admin") return { ...data, villageStats };
+  const resident = session.role === "resident";
+  return {
+    villageStats,
+    officials: data.officials,
+    honours: data.honours,
+    houses: resident ? data.houses.filter((h) => h.id === session.houseId) : [],
+    complaints: resident
+      ? data.complaints.filter((c) => c.houseId === session.houseId)
+      : [],
+  };
+}
+export const getRegister = () =>
+  transaction(false, (data, session) => ({
+    session,
+    data: scopedRegister(data, session),
+  }));
+// Public demonstration credentials are stable so a printed QR also works on a new device.
+export function householdDemoPin(h) {
+  if (h.id === "sw-799") return "1234";
+  const seed = /^sw-(\d+)$/.exec(h.id);
+  const code = seed
+    ? Number(seed[1]) * 7919
+    : [...h.id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 0);
+  return String(100000 + (code % 900000));
+}
+export async function authenticate({ staff, houseId, number, pin }) {
+  const token = crypto.randomUUID();
+  await transaction(false, (data, previous, store, oldTicket) => {
+    let account;
+    if (staff) {
+      if (pin !== "2026") throw Error("Incorrect super admin PIN.");
+      account = { role: "admin" };
+    } else {
+      const h = houseId
+        ? data.houses.find((x) => x.id === houseId)
+        : data.houses.find(
+            (x) => x.no.toLowerCase() === number.trim().toLowerCase(),
+          );
+      if (!h || householdDemoPin(h) !== pin)
+        throw Error(
+          "The house and PIN do not match. Check your details and try again.",
+        );
+      account = { role: "resident", houseId: h.id };
+    }
+    if (oldTicket) store.delete("session/" + oldTicket);
+    store.put(account, "session/" + token);
+  });
+  sessionStorage.setItem(sessionKey, token);
+  return getRegister();
+}
+export async function endSession() {
+  const ticket = sessionStorage.getItem(sessionKey);
+  sessionStorage.removeItem(sessionKey);
+  if (ticket)
+    await transaction(false, (_data, _session, store) =>
+      store.delete("session/" + ticket),
+    );
+  channel?.postMessage("update");
+  return getRegister();
+}
+export const updateRegister = (change) =>
+  transaction(true, (data, session) => {
+    requireAdmin(session);
+    change(data);
+  });
+export function payHousehold(id, selected, expected) {
+  return transaction(true, (data, session) => {
+    if (
+      session.role !== "admin" &&
+      !(session.role === "resident" && session.houseId === id)
+    )
+      throw Error("Sign in to your household to make a demo payment.");
+    pay(data, id, selected, expected);
+  });
+}
+export const complaintCategories = [
+  "Street lighting",
+  "Drainage & sewage",
+  "Water supply",
+  "Waste collection",
+  "Roads",
+  "Other",
+];
+export const complaintStatuses = ["Submitted", "In progress", "Resolved"];
+export function submitComplaint({ category, location, details }) {
+  return transaction(true, (data, session) => {
+    if (session.role !== "resident")
+      throw Error("Resident sign-in is required.");
+    const h = findHouse(data, session.houseId);
+    const description = details.trim(),
+      place = location.trim();
+    if (
+      !complaintCategories.includes(category) ||
+      !place ||
+      place.length > 100 ||
+      description.length < 5 ||
+      description.length > 1200
+    )
+      throw Error(
+        "Enter a location and 5–1,200 characters describing the issue.",
+      );
+    const id = crypto.randomUUID(),
+      date = new Date().toISOString();
+    data.complaints.unshift({
+      id,
+      houseId: h.id,
+      houseNo: h.no,
+      ward: h.ward,
+      category,
+      location: place,
+      details: description,
+      status: "Submitted",
+      created: date,
+      updated: date,
+    });
+    return id;
+  });
+}
+export function setComplaintStatus(id, status) {
+  return updateRegister((data) => {
+    const c = data.complaints.find((item) => item.id === id);
+    if (!c || !complaintStatuses.includes(status))
+      throw Error("This complaint could not be updated.");
+    c.status = status;
+    c.updated = new Date().toISOString();
+  });
+}
 export function findHouse(data, id) {
   const h = data.houses.find((x) => x.id === id);
   if (!h) throw Error("This household is no longer in the register.");

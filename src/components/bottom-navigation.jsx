@@ -5,6 +5,7 @@ import {
   Plus,
   Landmark,
   CircleUserRound,
+  Wallet,
 } from "lucide-react";
 import { Btn, Panel, PageHead, InfoRows, go } from "./common";
 
@@ -18,9 +19,16 @@ export function BottomNavigation({
 }) {
   const destinations = [
     ["home", "Home", House, home],
-    ["households", staff ? "Households" : "My house", Building2, household],
-    ["add", "Add household", Plus, "add-household"],
-    ["panchayat", "Panchayat", Landmark, "officials"],
+    ["households", staff ? "Households" : "Household", Building2, household],
+    [
+      "add",
+      staff ? "Add household" : "Complaint",
+      Plus,
+      staff ? "add-household" : "new-complaint",
+    ],
+    staff
+      ? ["panchayat", "Panchayat", Landmark, "officials"]
+      : ["budget", "Budget", Wallet, "budget"],
     ["profile", "Profile", CircleUserRound, "profile"],
   ];
   return (
@@ -34,7 +42,7 @@ export function BottomNavigation({
             key={key}
             href={"#/" + destination}
             className={key === "add" ? "bottom-add" : undefined}
-            aria-label={key === "add" ? "Add a household" : undefined}
+            aria-label={key === "add" && staff ? "Add a household" : undefined}
             aria-current={active === key ? "page" : undefined}
             onClick={dismiss}
           >
@@ -61,7 +69,7 @@ export function Profile({ session, household, signOut }) {
             {guest
               ? "Guest access"
               : staff
-                ? "Panchayat administrator"
+                ? "Super admin"
                 : "Resident account"}
           </h2>
           {guest ? (
@@ -70,10 +78,12 @@ export function Profile({ session, household, signOut }) {
             <InfoRows
               items={[
                 ["Workspace", "Sonwadi Gram Panchayat"],
-                ["Signed in as", staff ? "Panchayat staff" : "Resident"],
+                ["Signed in as", staff ? "Super admin" : "Resident"],
                 ...(!staff && household
                   ? [
                       ["House number", household.no],
+                      ["Ward", household.ward],
+                      ["Family members", household.people.length],
                       ["Owner", household.owner],
                     ]
                   : []),
@@ -85,7 +95,7 @@ export function Profile({ session, household, signOut }) {
               <>
                 <Btn onClick={() => go("login")}>Resident sign-in</Btn>
                 <Btn tone="soft" onClick={() => go("login/staff")}>
-                  Staff sign-in
+                  Super admin sign-in
                 </Btn>
               </>
             ) : (
@@ -96,44 +106,6 @@ export function Profile({ session, household, signOut }) {
           </div>
         </div>
       </Panel>
-    </>
-  );
-}
-
-export function ResidentHome({ householdRoute, signedIn }) {
-  return (
-    <>
-      <PageHead
-        title="Sonwadi Gram Panchayat"
-        sub="Resident services · Satara district, Maharashtra"
-      />
-      <div className="stack">
-        <Panel>
-          <div className="pad">
-            <h2>Household services</h2>
-            <p>
-              View family records, check ration provisions and pay household
-              dues.
-            </p>
-            <Btn onClick={() => go(householdRoute)}>
-              {signedIn ? "Open my household" : "Resident sign-in"}
-            </Btn>
-          </div>
-        </Panel>
-        <Panel>
-          <div className="pad">
-            <h2>Village services</h2>
-            <div className="action-row">
-              <Btn tone="soft" onClick={() => go("docs")}>
-                Document library
-              </Btn>
-              <Btn tone="soft" onClick={() => go("benefits")}>
-                Government benefits
-              </Btn>
-            </div>
-          </div>
-        </Panel>
-      </div>
     </>
   );
 }

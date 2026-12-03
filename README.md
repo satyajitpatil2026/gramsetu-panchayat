@@ -2,17 +2,21 @@
 
 A mobile-first Gram Panchayat demo for fictional Sonwadi in Satara district, Maharashtra. The initial register contains 800 properties and 3,216 residents across six wards.
 
-**[Open the village dashboard](https://satyajitpatil2026.github.io/gramsetu-panchayat/)** · **[Open the resident demo for house 799](https://satyajitpatil2026.github.io/gramsetu-panchayat/#/resident/sw-799)**
+**[Open the public village site](https://satyajitpatil2026.github.io/gramsetu-panchayat/)** · **[Open the resident demo for house 799](https://satyajitpatil2026.github.io/gramsetu-panchayat/#/resident/sw-799)**
 
 ## Present the demo
 
-1. Open the dashboard. Select **Add household**, then open the new record and use **Residents → Add resident**. The register, totals and ration allocation reflect edits.
+1. Open **Super admin sign-in** on the public village page and use demo PIN **2026**. On the dashboard select **Add household**, then open the new record and use **Residents → Add resident**. The register, totals and ration allocation reflect edits.
 2. Open **QR nameplates**. Select house **799**, download its 208 × 112 mm nameplate and scan the QR with a phone. **Test scan** opens the same resident journey in a new tab.
 3. Enter resident demo PIN **1234**. Open **Taxes & receipts**, choose **Pay taxes**, select individual dues and confirm the simulated payment. Download the receipt or household statement.
 4. Open **Ration & benefits** to see the house's card category, monthly foodgrain allocation and sample health scheme status.
 5. Use **Document library** to download a Gram Sabha notice, minutes, development budget or ration guide. **Panchayat members** supports adding, editing and removing Sarpanch, Upa-Sarpanch, Gram Sevak and ward-member records.
 
-The main demo opens in the administrator workspace. After signing out, choose **Panchayat staff** at sign-in and enter staff demo PIN **2026**.
+The public page opens without signing in. It shows the village illustration, sample achievements, public Panchayat directory, documents and budget. Super admins can add, edit and remove honours from **Public village page**.
+
+For the complaint walkthrough, open two tabs of the same browser. Sign in as a resident in one and a super admin in the other. Choose **Complaint** on the resident bar, submit an issue and open **Complaint inbox** in the admin dashboard. Change its status and check **My complaints** in the resident tab.
+
+House **799** uses PIN **1234**. Other houses have individual demo PINs visible to the super admin in each property record. The local data layer scopes reads and writes to the signed-in role. The browser stores a separate session ticket for each sign-in. Older automatic administrator sessions are ignored.
 
 ## Persistence and sharing
 
