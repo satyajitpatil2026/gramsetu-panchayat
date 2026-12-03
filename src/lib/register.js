@@ -1,3 +1,4 @@
+import { locale, latinDigits, graphemes } from "./language";
 export const village = "Sonwadi";
 export const fiscalYear = "2026–27";
 export const taxTypes = [
@@ -19,19 +20,19 @@ export const localities = [
   "Shivaji Nagar",
   "Phule Wasti",
 ];
-export const money = (amount) => "₹" + Number(amount).toLocaleString("en-IN");
-export const number = (amount) => Number(amount).toLocaleString("en-IN");
+export const money = (amount) => "₹" + Number(amount).toLocaleString(locale());
+export const number = (amount) => Number(amount).toLocaleString(locale());
 export const initials = (name) =>
   name
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .filter((_, i, a) => i === 0 || i === a.length - 1)
-    .map((x) => x[0])
+    .map((part) => graphemes(part).next().value)
     .join("")
     .toUpperCase();
 export const day = (date) =>
-  new Date(date).toLocaleDateString("en-IN", {
+  new Date(date).toLocaleDateString(locale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -345,15 +346,18 @@ export async function authenticate({ staff, houseId, number, pin }) {
   await transaction(false, (data, previous, store, oldTicket) => {
     let account;
     if (staff) {
-      if (pin !== "2026") throw Error("Incorrect super admin PIN.");
+      if (latinDigits(pin) !== "2026")
+        throw Error("Incorrect super admin PIN.");
       account = { role: "admin" };
     } else {
       const h = houseId
         ? data.houses.find((x) => x.id === houseId)
         : data.houses.find(
-            (x) => x.no.toLowerCase() === number.trim().toLowerCase(),
+            (x) =>
+              latinDigits(x.no).toLowerCase() ===
+              latinDigits(number).trim().toLowerCase(),
           );
-      if (!h || householdDemoPin(h) !== pin)
+      if (!h || householdDemoPin(h) !== latinDigits(pin))
         throw Error(
           "The house and PIN do not match. Check your details and try again.",
         );
@@ -450,7 +454,9 @@ export function findHouse(data, id) {
 export function saveHouse(data, values, id) {
   if (
     data.houses.some(
-      (x) => x.no.toLowerCase() === values.no.toLowerCase() && x.id !== id,
+      (x) =>
+        latinDigits(x.no).toLowerCase() ===
+          latinDigits(values.no).toLowerCase() && x.id !== id,
     )
   )
     throw Error("This house number is already in use.");

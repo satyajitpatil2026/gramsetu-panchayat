@@ -1,3 +1,4 @@
+import { tr, digits, displayRecord } from "../lib/language";
 import React from "react";
 import {
   MapPin,
@@ -27,16 +28,18 @@ export function VillageHome({ data, session, edit, remove }) {
         <img
           className="village-art"
           src="./village.webp"
-          alt="Illustrated village in the foothills of Satara"
+          alt={tr("Illustrated village in the foothills of Satara")}
         />
         <div className="hero-text">
           <div className="hero-location">
             <MapPin size={15} />
-            Satara district, Maharashtra
+            {tr("Satara district, Maharashtra")}
           </div>
-          <h1>Gram Panchayat Sonwadi</h1>
+          <h1>{tr("Gram Panchayat Sonwadi")}</h1>
           <p>
-            Village life, local decisions and services for Sonwadi residents.
+            {tr(
+              "Village life, local decisions and services for Sonwadi residents.",
+            )}
           </p>
           <div className="action-row">
             <Btn
@@ -50,18 +53,20 @@ export function VillageHome({ data, session, edit, remove }) {
                 )
               }
             >
-              {admin
-                ? "Open admin dashboard"
-                : resident
-                  ? "My household"
-                  : "Resident sign-in"}
+              {tr(
+                admin
+                  ? "Open admin dashboard"
+                  : resident
+                    ? "My household"
+                    : "Resident sign-in",
+              )}
             </Btn>
             <Btn tone="soft" onClick={() => go("panchayat")}>
-              About the Panchayat
+              {tr("About the Panchayat")}
             </Btn>
             {session.role === "guest" && (
               <a href="#/login/staff" className="text-btn">
-                Super admin sign-in
+                {tr("Super admin sign-in")}
               </a>
             )}
           </div>
@@ -76,7 +81,7 @@ export function VillageHome({ data, session, edit, remove }) {
           <div key={label}>
             <Icon size={21} />
             <strong>{number(n)}</strong>
-            <span>{label}</span>
+            <span>{tr(label)}</span>
           </div>
         ))}
       </div>
@@ -87,7 +92,7 @@ export function VillageHome({ data, session, edit, remove }) {
           action={
             admin && (
               <Btn tone="soft" onClick={() => edit({ kind: "honour" })}>
-                Add achievement
+                {tr("Add achievement")}
               </Btn>
             )
           }
@@ -100,23 +105,23 @@ export function VillageHome({ data, session, edit, remove }) {
                 <div className="pad">
                   <div className="honour-kind">
                     <Icon size={19} />
-                    {field}
+                    {tr(field)}
                   </div>
-                  <h3>{name}</h3>
-                  <p>{achievement}</p>
+                  <h3>{displayRecord(name)}</h3>
+                  <p>{tr(achievement)}</p>
                   {admin && (
                     <div className="action-row honour-actions">
                       <button
                         className="text-btn"
                         onClick={() => edit({ kind: "honour", id })}
                       >
-                        Edit
+                        {tr("Edit")}
                       </button>
                       <button
                         className="remove-link"
                         onClick={() => remove({ kind: "honour", id, name })}
                       >
-                        Delete
+                        {tr("Delete")}
                       </button>
                     </div>
                   )}
@@ -125,12 +130,12 @@ export function VillageHome({ data, session, edit, remove }) {
             );
           })}
           {!data.honours.length && (
-            <p>No village honours have been published yet.</p>
+            <p>{tr("No village honours have been published yet.")}</p>
           )}
         </div>
       </section>
       <section className="services-section">
-        <h2>Village services</h2>
+        <h2>{tr("Village services")}</h2>
         <div className="service-grid">
           {[
             [
@@ -157,8 +162,8 @@ export function VillageHome({ data, session, edit, remove }) {
                 <Icon size={19} />
               </span>
               <span>
-                <b>{title}</b>
-                <small>{desc}</small>
+                <b>{tr(title)}</b>
+                <small>{tr(desc)}</small>
               </span>
               <ArrowRight size={15} />
             </button>
@@ -178,18 +183,18 @@ export function PublicPanchayat({ data }) {
       <div className="detail-grid">
         <Panel>
           <div className="pad">
-            <h2>Serving Sonwadi</h2>
+            <h2>{tr("Serving Sonwadi")}</h2>
             <p>
-              The Panchayat looks after village water supply, drainage, street
-              lighting and local roads. Residents can raise issues with the
-              office and follow the progress of their complaints.
+              {tr(
+                "The Panchayat looks after village water supply, drainage, street lighting and local roads. Residents can raise issues with the office and follow the progress of their complaints.",
+              )}
             </p>
             <div className="action-row">
               <Btn tone="soft" onClick={() => go("docs")}>
-                Gram Sabha documents
+                {tr("Gram Sabha documents")}
               </Btn>
               <Btn tone="soft" onClick={() => go("budget")}>
-                View the budget
+                {tr("View the budget")}
               </Btn>
             </div>
           </div>
@@ -199,16 +204,20 @@ export function PublicPanchayat({ data }) {
           {data.officials.map((o) => (
             <div className="list-row" key={o.id}>
               <div className="list-text">
-                <b>{o.name}</b>
+                <b>{displayRecord(o.name)}</b>
                 <small>
-                  {o.role} ·{" "}
-                  {o.ward === "Village-wide" ? o.ward : "Ward " + o.ward}
+                  {tr(o.role)} ·{" "}
+                  {o.ward === "Village-wide"
+                    ? tr(o.ward)
+                    : tr("Ward {ward}", { ward: digits(o.ward) })}
                 </small>
               </div>
             </div>
           ))}
           {!data.officials.length && (
-            <p className="pad">The office has yet to publish its directory.</p>
+            <p className="pad">
+              {tr("The office has yet to publish its directory.")}
+            </p>
           )}
         </Panel>
       </div>
@@ -228,23 +237,23 @@ export function Budget({ run }) {
               run(() => documentPdf(doc.title, doc.sections, doc.id))
             }
           >
-            <Download size={16} /> Download budget
+            <Download size={16} /> {tr("Download budget")}
           </Btn>
         }
       />
       <Panel>
         <div className="pad">
-          <h2>Total proposed budget</h2>
-          <strong className="big-amount">₹10,00,000</strong>
-          <p>Illustrative annual allocations for Sonwadi.</p>
+          <h2>{tr("Total proposed budget")}</h2>
+          <strong className="big-amount">₹{number(1000000)}</strong>
+          <p>{tr("Illustrative annual allocations for Sonwadi.")}</p>
         </div>
         <div className="list-items">
           {doc.sections[1].slice(1).map((line) => {
             const [label, amount] = line.split(" — INR ");
             return (
               <div className="list-row" key={label}>
-                <span className="list-text">{label}</span>
-                <b>₹{amount}</b>
+                <span className="list-text">{tr(label)}</span>
+                <b>₹{digits(amount)}</b>
               </div>
             );
           })}

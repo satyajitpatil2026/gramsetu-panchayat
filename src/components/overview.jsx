@@ -1,3 +1,4 @@
+import { tr, digits } from "../lib/language";
 import React from "react";
 import {
   MessageSquare,
@@ -23,7 +24,9 @@ export function Overview({ data, addHouse }) {
     [
       "Households",
       number(houses.length),
-      "Across " + new Set(houses.map((h) => h.ward)).size + " village wards",
+      tr("Across {count} village wards", {
+        count: digits(new Set(houses.map((h) => h.ward)).size),
+      }),
       House,
       "sage",
       "households",
@@ -47,7 +50,7 @@ export function Overview({ data, addHouse }) {
     [
       "Outstanding dues",
       money(total(houses.map(due))),
-      number(pending) + " households with dues",
+      tr("{count} households with dues", { count: number(pending) }),
       Clock3,
       "rose",
       "taxes/pending",
@@ -61,12 +64,14 @@ export function Overview({ data, addHouse }) {
         <img className="village-art" src="./village.webp" alt="" />
         <div className="hero-text">
           <div className="hero-location">
-            <MapPin size={14} /> Sonwadi, Satara district
+            <MapPin size={14} /> {tr("Sonwadi, Satara district")}
           </div>
-          <h1>Village overview</h1>
-          <p>Your household records and village services at a glance.</p>
+          <h1>{tr("Village overview")}</h1>
+          <p>
+            {tr("Your household records and village services at a glance.")}
+          </p>
           <Btn onClick={addHouse}>
-            <Plus size={16} /> Add household
+            <Plus size={16} /> {tr("Add household")}
           </Btn>
         </div>
       </div>
@@ -77,10 +82,10 @@ export function Overview({ data, addHouse }) {
               <span className={"icon-tile " + c}>
                 <Icon size={18} />
               </span>
-              {name}
+              {tr(name)}
             </div>
             <strong>{value}</strong>
-            <small>{sub}</small>
+            <small>{tr(sub)}</small>
           </button>
         ))}
       </div>
@@ -89,10 +94,14 @@ export function Overview({ data, addHouse }) {
           <MessageSquare size={20} />
         </span>
         <span>
-          <b>Resident complaint inbox</b>
+          <b>{tr("Resident complaint inbox")}</b>
           <small>
-            {data.complaints.filter((c) => c.status !== "Resolved").length} open
-            · {data.complaints.length} total
+            {tr("{open} open · {count} total", {
+              open: number(
+                data.complaints.filter((c) => c.status !== "Resolved").length,
+              ),
+              count: number(data.complaints.length),
+            })}
           </small>
         </span>
         <ChevronRight size={17} />
@@ -104,7 +113,7 @@ export function Overview({ data, addHouse }) {
             sub="Latest entries in the village register"
             action={
               <button className="text-btn" onClick={() => go("households")}>
-                View all <ChevronRight size={14} />
+                {tr("View all")} <ChevronRight size={14} />
               </button>
             }
           />
@@ -124,18 +133,20 @@ export function Overview({ data, addHouse }) {
               <Nameplate house={featured} />
             </div>
           ) : (
-            <p className="notice">Add a household to preview its nameplate.</p>
+            <p className="notice">
+              {tr("Add a household to preview its nameplate.")}
+            </p>
           )}
           <Btn
             tone="soft"
             onClick={() => go(featured ? "qr/" + featured.id : "qr")}
           >
-            <QrCode size={15} /> Open QR studio
+            <QrCode size={15} /> {tr("Open QR studio")}
           </Btn>
         </Panel>
       </div>
       <section className="services-section">
-        <h2>Village services</h2>
+        <h2>{tr("Village services")}</h2>
         <div className="service-grid">
           {[
             [
@@ -165,8 +176,8 @@ export function Overview({ data, addHouse }) {
                 <Icon size={20} />
               </span>
               <span>
-                <b>{name}</b>
-                <small>{sub}</small>
+                <b>{tr(name)}</b>
+                <small>{tr(sub)}</small>
               </span>
               <ChevronRight size={15} />
             </button>

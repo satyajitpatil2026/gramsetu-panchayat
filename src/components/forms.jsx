@@ -1,3 +1,11 @@
+import {
+  tr,
+  digits,
+  displayRecord,
+  latinDigits,
+  getLanguage,
+  errorText,
+} from "../lib/language";
 import React, { useState } from "react";
 import { Btn, Field, Modal } from "./common";
 import {
@@ -60,10 +68,27 @@ export function Editor({ form, data, close, done }) {
   });
   const [err, setErr] = useState(""),
     [busy, setBusy] = useState(false);
-  const bind = (k) => ({
-    value: values[k],
-    onChange: (v) => setValues({ ...values, [k]: v }),
-  });
+  function bind(key) {
+    const raw = values[key];
+    const numeric = ["no", "age", "families"].includes(key);
+    const value = numeric
+      ? digits(raw)
+      : key === "achievement"
+        ? tr(raw)
+        : displayRecord(raw);
+    return {
+      value,
+      onChange: (input) =>
+        setValues((previous) => ({
+          ...previous,
+          [key]: numeric ? latinDigits(input) : input,
+        })),
+    };
+  }
+  const integerInput =
+    getLanguage() === "mr"
+      ? { type: "text", inputMode: "numeric", pattern: "[0-9०-९]+" }
+      : { type: "number" };
   const noun = {
     house: "household",
     person: "resident",
@@ -87,10 +112,20 @@ export function Editor({ form, data, close, done }) {
       await updateRegister((d) => {
         if (form.kind === "house") {
           v.families = Number(v.families);
+          if (
+            !Number.isInteger(v.families) ||
+            v.families < 1 ||
+            v.families > 100
+          )
+            throw Error("Enter a household count from 1 to 100.");
           saveHouse(d, v, form.houseId);
           return;
         }
-        if (form.kind === "person") v.age = Number(v.age);
+        if (form.kind === "person") {
+          v.age = Number(v.age);
+          if (!Number.isInteger(v.age) || v.age < 0 || v.age > 125)
+            throw Error("Enter an age from 0 to 125.");
+        }
         const target =
           form.kind === "person" ? findHouse(d, form.houseId) : null;
         const list = target
@@ -119,7 +154,10 @@ export function Editor({ form, data, close, done }) {
       title={(existing ? "Edit " : "Add ") + noun}
       sub={
         form.kind === "person"
-          ? "House " + house?.no + " · " + house?.owner
+          ? tr("House {no} · {owner}", {
+              no: digits(house?.no),
+              owner: displayRecord(house?.owner),
+            })
           : "Changes are saved in this browser’s demo register."
       }
       close={close}
@@ -156,7 +194,7 @@ export function Editor({ form, data, close, done }) {
               />
               <Field
                 label="Households at address"
-                type="number"
+                {...integerInput}
                 min="1"
                 max="100"
                 required
@@ -187,7 +225,7 @@ export function Editor({ form, data, close, done }) {
                 <div className="field-grid">
                   <Field
                     label="Age in years"
-                    type="number"
+                    {...integerInput}
                     min="0"
                     max="125"
                     required
@@ -214,7 +252,7 @@ export function Editor({ form, data, close, done }) {
                       setValues({ ...values, ration: e.target.checked })
                     }
                   />{" "}
-                  Listed on the ration card
+                  {tr("Listed on the ration card")}
                 </label>
               </>
             ) : form.kind === "honour" ? (
@@ -251,15 +289,15 @@ export function Editor({ form, data, close, done }) {
         )}
         {err && (
           <p role="alert" className="error">
-            {err}
+            {errorText(err)}
           </p>
         )}
         <div className="form-end">
           <Btn type="button" tone="soft" onClick={close}>
-            Cancel
+            {tr("Cancel")}
           </Btn>
           <Btn disabled={busy} type="submit">
-            {busy ? "Saving…" : "Save " + noun}
+            {tr(busy ? "Saving…" : "Save " + noun)}
           </Btn>
         </div>
       </form>
@@ -292,7 +330,7 @@ export function DeleteRecord({ form, close, done }) {
   }
   return (
     <Modal
-      title={"Delete " + form.name + "?"}
+      title={tr("Delete {name}?", { name: displayRecord(form.name) })}
       sub={
         form.kind === "house"
           ? "This removes the household, its residents, assessments and receipts from this demo register."
@@ -300,13 +338,13 @@ export function DeleteRecord({ form, close, done }) {
       }
       close={close}
     >
-      {err && <p className="error">{err}</p>}
+      {err && <p className="error">{errorText(err)}</p>}
       <div className="form-end">
         <Btn tone="soft" onClick={close}>
-          Cancel
+          {tr("Cancel")}
         </Btn>
         <Btn tone="danger" onClick={remove} disabled={busy}>
-          Delete record
+          {tr("Delete record")}
         </Btn>
       </div>
     </Modal>
@@ -332,7 +370,10 @@ export function Payment({ house, close, done }) {
   return (
     <Modal
       title="Pay household taxes"
-      sub={"House " + house.no + " · " + house.owner + " · FY 2026–27"}
+      sub={tr("House {no} · {owner} · FY 2026–27", {
+        no: digits(house.no),
+        owner: displayRecord(house.owner),
+      })}
       close={close}
     >
       <div className="form-stack">
@@ -351,21 +392,22 @@ export function Payment({ house, close, done }) {
                     )
                   }
                 />
-                {k}
+                {tr(k)}
                 <b>{money(owed[i])}</b>
               </label>
             ),
         )}
         <p className="notice">
-          This is a simulated payment. No money will be transferred.
+          {tr("This is a simulated payment. No money will be transferred.")}
         </p>
         {err && (
           <p role="alert" className="error">
-            {err}
+            {errorText(err)}
           </p>
         )}
         <Btn disabled={busy || !selected.length || !!err} onClick={confirm}>
-          Confirm demo payment · {money(total(selected.map((i) => owed[i])))}
+          {tr("Confirm demo payment ·")}{" "}
+          {money(total(selected.map((i) => owed[i])))}
         </Btn>
       </div>
     </Modal>

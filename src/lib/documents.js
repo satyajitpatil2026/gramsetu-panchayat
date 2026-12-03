@@ -1,3 +1,4 @@
+import { tr, digits, displayRecord, graphemes } from "./language";
 import QRCode from "qrcode";
 import {
   taxTypes,
@@ -6,6 +7,7 @@ import {
   day,
   fiscalYear,
   village,
+  money,
 } from "./register";
 export const documents = [
   {
@@ -139,7 +141,7 @@ function lines(ctx, text, width) {
       result.push(line);
       line = "";
     }
-    for (const char of token) {
+    for (const char of graphemes(token)) {
       if (ctx.measureText(line + char).width > width) {
         result.push(line);
         line = "";
@@ -167,18 +169,22 @@ export async function documentPdf(title, sections, filename) {
     ctx.fillStyle = "#9b2a59";
     ctx.fillRect(0, 0, w, 16);
     ctx.font = type(34, 750);
-    ctx.fillText("GramSetu", 82, 104);
+    ctx.fillText(tr("GramSetu"), 82, 104);
     ctx.font = type(24);
     ctx.fillStyle = "#57645d";
-    ctx.fillText("Sonwadi Gram Panchayat   /   Satara, Maharashtra", 82, 151);
+    ctx.fillText(
+      tr("Sonwadi Gram Panchayat   /   Satara, Maharashtra"),
+      82,
+      151,
+    );
     y = 245;
     pg++;
   }
   function finish() {
     ctx.font = type(23);
     ctx.fillStyle = "#59675c";
-    ctx.fillText("Fictional demonstration document  ·  GramSetu", 82, h - 80);
-    ctx.fillText(String(pg), w - 108, h - 80);
+    ctx.fillText(tr("Fictional demonstration document · GramSetu"), 82, h - 80);
+    ctx.fillText(digits(pg), w - 108, h - 80);
     if (pg > 1) pdf.addPage();
     pdf.addImage(
       c.toDataURL("image/png"),
@@ -193,7 +199,7 @@ export async function documentPdf(title, sections, filename) {
   }
   function write(value, size, bold = false) {
     ctx.font = type(size, bold ? 700 : 450);
-    const wrapped = lines(ctx, value, w - 164);
+    const wrapped = lines(ctx, tr(value), w - 164);
     for (const line of wrapped) {
       if (y > h - 175) {
         finish();
@@ -221,22 +227,24 @@ export const demandPdf = (h) =>
     [
       [
         "Property",
-        "House " + h.no + " · Ward " + h.ward,
-        h.owner,
-        h.address + ", " + village,
+        tr("House {no} · Ward {ward}", {
+          no: digits(h.no),
+          ward: digits(h.ward),
+        }),
+        displayRecord(h.owner),
+        displayRecord(h.address) + ", " + tr(village),
       ],
       [
-        "Assessment year " + fiscalYear,
-        ...taxTypes.map(
-          (name, i) =>
-            name +
-            " — assessed ₹" +
-            h.taxes[i] +
-            " · due ₹" +
-            outstanding(h)[i],
+        tr("Assessment year {year}", { year: digits(fiscalYear) }),
+        ...taxTypes.map((name, i) =>
+          tr("{tax} — assessed {assessed} · due {due}", {
+            tax: tr(name),
+            assessed: money(h.taxes[i]),
+            due: money(outstanding(h)[i]),
+          }),
         ),
       ],
-      ["Balance due", "₹" + total(outstanding(h))],
+      ["Balance due", money(total(outstanding(h)))],
       [
         "Assessment basis",
         "Illustrative local assessment for demonstration. Actual rates are set by the applicable Panchayat.",
@@ -248,13 +256,20 @@ export const receiptPdf = (h, r) =>
   documentPdf(
     "Demo payment receipt",
     [
-      ["Receipt " + r.id, day(r.date), "House " + h.no + " · " + h.owner],
+      [
+        tr("Receipt {id}", { id: r.id }),
+        day(r.date),
+        tr("House {no} · {owner}", {
+          no: digits(h.no),
+          owner: displayRecord(h.owner),
+        }),
+      ],
       [
         "Payment details",
         ...taxTypes.flatMap((k, i) =>
-          r.amounts[i] ? [k + " — ₹" + r.amounts[i]] : [],
+          r.amounts[i] ? [tr(k) + " — " + money(r.amounts[i])] : [],
         ),
-        "Total received: ₹" + total(r.amounts),
+        tr("Total received: {amount}", { amount: money(total(r.amounts)) }),
       ],
       ["Payment method", "Simulated payment · No money was transferred."],
     ],
@@ -291,7 +306,7 @@ export async function platePdf(h) {
   ctx.font = type(52, 700);
   ctx.fillText("सोनवाडी ग्रामपंचायत", 780, 115);
   ctx.font = type(28);
-  ctx.fillText("SONWADI GRAM PANCHAYAT   ·   SATARA, MAHARASHTRA", 780, 171);
+  ctx.fillText(tr("SONWADI GRAM PANCHAYAT · SATARA, MAHARASHTRA"), 780, 171);
   ctx.strokeStyle = "#a38e61";
   ctx.lineWidth = 2;
   for (const y of [200, 680]) {
@@ -304,26 +319,41 @@ export async function platePdf(h) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#d1bd8b";
   ctx.font = type(28, 650);
-  ctx.fillText("HOUSE NUMBER", 550, 272);
+  ctx.fillText(tr("HOUSE NUMBER"), 550, 272);
   ctx.fillStyle = "white";
   ctx.font = type(74, 700);
-  ctx.fillText(h.no, 550, 360, 900);
+  ctx.fillText(digits(h.no), 550, 360, 900);
   ctx.font = type(40, 600);
-  ctx.fillText(h.owner, 550, 447, 920);
+  ctx.fillText(displayRecord(h.owner), 550, 447, 920);
   ctx.font = type(32);
-  ctx.fillText("Ward " + h.ward + "  ·  " + h.address, 550, 510, 920);
   ctx.fillText(
-    h.families + " household(s)  ·  " + h.people.length + " resident(s)",
+    tr("Ward {ward}", { ward: digits(h.ward) }) +
+      "  ·  " +
+      displayRecord(h.address),
+    550,
+    510,
+    920,
+  );
+  ctx.fillText(
+    tr("{families} household(s)  ·  {people} resident(s)", {
+      families: digits(h.families),
+      people: digits(h.people.length),
+    }),
     550,
     565,
     920,
   );
-  ctx.fillText("Ration category  ·  " + h.card, 550, 620, 920);
+  ctx.fillText(
+    tr("Ration category  ·  {card}", { card: tr(h.card) }),
+    550,
+    620,
+    920,
+  );
   ctx.textAlign = "center";
   ctx.font = type(30, 600);
-  ctx.fillText("Scan for household services and tax payments", 780, 742);
+  ctx.fillText(tr("Scan for household services and tax payments"), 780, 742);
   ctx.font = type(22);
-  ctx.fillText("GramSetu  ·  Demonstration nameplate", 780, 784);
+  ctx.fillText(tr("GramSetu · Demonstration nameplate"), 780, 784);
   const pdf = new jsPDF({
     orientation: "landscape",
     unit: "mm",

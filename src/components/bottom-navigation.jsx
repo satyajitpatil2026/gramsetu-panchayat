@@ -1,3 +1,4 @@
+import { tr } from "../lib/language";
 import React from "react";
 import {
   House,
@@ -33,7 +34,7 @@ export function BottomNavigation({
   ];
   return (
     <nav
-      aria-label="Bottom navigation"
+      aria-label={tr("Bottom navigation")}
       className={"bottom-nav" + (collapsed ? " expanded" : "")}
     >
       <div className="bottom-nav-items">
@@ -42,14 +43,16 @@ export function BottomNavigation({
             key={key}
             href={"#/" + destination}
             className={key === "add" ? "bottom-add" : undefined}
-            aria-label={key === "add" && staff ? "Add a household" : undefined}
+            aria-label={tr(
+              key === "add" && staff ? "Add a household" : undefined,
+            )}
             aria-current={active === key ? "page" : undefined}
             onClick={dismiss}
           >
             <span className="bottom-icon">
               <Icon aria-hidden="true" size={21} />
             </span>
-            <span>{label}</span>
+            <span>{tr(label)}</span>
           </a>
         ))}
       </div>
@@ -66,14 +69,20 @@ export function Profile({ session, household, signOut }) {
       <Panel className="account-panel">
         <div className="pad">
           <h2>
-            {guest
-              ? "Guest access"
-              : staff
-                ? "Super admin"
-                : "Resident account"}
+            {tr(
+              guest
+                ? "Guest access"
+                : staff
+                  ? "Super admin"
+                  : "Resident account",
+            )}
           </h2>
           {guest ? (
-            <p>Sign in to open your household record or the staff workspace.</p>
+            <p>
+              {tr(
+                "Sign in to open your household record or the staff workspace.",
+              )}
+            </p>
           ) : (
             <InfoRows
               items={[
@@ -93,14 +102,14 @@ export function Profile({ session, household, signOut }) {
           <div className="action-row">
             {guest ? (
               <>
-                <Btn onClick={() => go("login")}>Resident sign-in</Btn>
+                <Btn onClick={() => go("login")}>{tr("Resident sign-in")}</Btn>
                 <Btn tone="soft" onClick={() => go("login/staff")}>
-                  Super admin sign-in
+                  {tr("Super admin sign-in")}
                 </Btn>
               </>
             ) : (
               <Btn tone="soft" onClick={signOut}>
-                Sign out
+                {tr("Sign out")}
               </Btn>
             )}
           </div>

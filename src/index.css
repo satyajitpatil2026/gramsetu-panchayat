@@ -2012,3 +2012,75 @@ html {
 .honour-actions .remove-link {
   margin-top: 0;
 }
+.language-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding-left: 8px;
+  color: var(--primary);
+  background: white;
+}
+.language-control select {
+  width: auto;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px;
+  border: none;
+  color: var(--ink);
+  font-size: 0.82rem;
+  background: transparent;
+}
+html[lang="mr"] body {
+  line-height: 1.55;
+}
+html[lang="mr"] :is(h1, h2, h3, .record-link, .btn, .plate-head strong) {
+  line-height: 1.42;
+  letter-spacing: normal;
+}
+html[lang="mr"] .bottom-nav a {
+  line-height: 1.38;
+}
+html[lang="mr"] .nav-group h3 {
+  letter-spacing: normal;
+}
+html[lang="mr"] .crumb-last {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html[lang="mr"] .hero-text {
+  max-width: 66%;
+}
+html[lang="mr"] .public-hero .hero-text {
+  max-width: none;
+}
+@media (max-width: 700px) {
+  .topbar .top-right {
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .topbar .crumb-first,
+  .topbar .crumb-arrow {
+    display: none;
+  }
+  .language-control {
+    padding-left: 5px;
+  }
+  .language-control select {
+    min-height: 36px;
+  }
+  html[lang="mr"] .hero-text {
+    max-width: 100%;
+  }
+  html[lang="mr"] .plate-body span {
+    line-height: 1.5;
+  }
+}
+@media (max-width: 420px) {
+  .topbar .demo-badge {
+    display: none;
+  }
+}

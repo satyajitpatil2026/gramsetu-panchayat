@@ -1,3 +1,4 @@
+import { tr, digits, displayRecord, errorText } from "../lib/language";
 import React, { useState } from "react";
 import {
   ArrowLeft,
@@ -53,13 +54,14 @@ export function Household({
     return (
       <Panel>
         <div className="pad">
-          <h1>Household unavailable</h1>
+          <h1>{tr("Household unavailable")}</h1>
           <p>
-            The house may have been removed or may still be saved on the device
-            where it was created.
+            {tr(
+              "The house may have been removed or may still be saved on the device where it was created.",
+            )}
           </p>
           <Btn onClick={() => go(admin ? "households" : "login")}>
-            Return to {admin ? "register" : "sign-in"}
+            {tr(admin ? "Return to register" : "Return to sign-in")}
           </Btn>
         </div>
       </Panel>
@@ -74,21 +76,25 @@ export function Household({
     <>
       {admin && (
         <button className="back-link" onClick={() => go("households")}>
-          <ArrowLeft size={15} /> Household register
+          <ArrowLeft size={15} /> {tr("Household register")}
         </button>
       )}
       <PageHead
-        title={"House #" + h.no}
-        sub={h.owner + " · Ward " + h.ward + " · " + h.address + ", Sonwadi"}
+        title={tr("House #{no}", { no: digits(h.no) })}
+        sub={tr("{owner} · Ward {ward} · {address}, Sonwadi", {
+          owner: displayRecord(h.owner),
+          ward: digits(h.ward),
+          address: displayRecord(h.address),
+        })}
         action={
           admin && (
             <Btn tone="soft" onClick={() => go("qr/" + h.id)}>
-              <QrCode size={16} /> Nameplate
+              <QrCode size={16} /> {tr("Nameplate")}
             </Btn>
           )
         }
       />
-      <div className="tabs" aria-label="Household sections">
+      <div className="tabs" aria-label={tr("Household sections")}>
         {tabs.map(([key, title]) => (
           <button
             className={key === tab ? "active" : ""}
@@ -96,7 +102,7 @@ export function Household({
             aria-current={key === tab ? "page" : undefined}
             onClick={() => onTab(key)}
           >
-            {title}
+            {tr(title)}
           </button>
         ))}
       </div>
@@ -111,7 +117,7 @@ export function Household({
                     tone="soft"
                     onClick={() => edit({ kind: "house", houseId: h.id })}
                   >
-                    <Pencil size={14} /> Edit
+                    <Pencil size={14} /> {tr("Edit")}
                   </Btn>
                 )
               }
@@ -138,11 +144,11 @@ export function Household({
                     remove({
                       kind: "house",
                       houseId: h.id,
-                      name: "house " + h.no,
+                      name: tr("House {no}", { no: digits(h.no) }),
                     })
                   }
                 >
-                  <Trash2 size={14} /> Delete household
+                  <Trash2 size={14} /> {tr("Delete household")}
                 </button>
               )}
             </div>
@@ -151,22 +157,26 @@ export function Household({
             <span className="icon-tile ochre">
               <Wallet size={20} />
             </span>
-            <h2>Outstanding dues</h2>
+            <h2>{tr("Outstanding dues")}</h2>
             <strong className="big-amount">{money(due(h))}</strong>
-            <p>Financial year {fiscalYear}</p>
+            <p>
+              {tr("Financial year")} {digits(fiscalYear)}
+            </p>
             <Status house={h} />
-            <Btn onClick={() => onTab("taxes")}>View tax statement</Btn>
+            <Btn onClick={() => onTab("taxes")}>{tr("View tax statement")}</Btn>
           </Panel>
         </div>
       )}
       {tab === "residents" && (
         <Panel>
           <SectionHead
-            title={"Household residents (" + h.people.length + ")"}
+            title={tr("Household residents ({count})", {
+              count: digits(h.people.length),
+            })}
             action={
               admin && (
                 <Btn onClick={() => edit({ kind: "person", houseId: h.id })}>
-                  <Plus size={15} /> Add resident
+                  <Plus size={15} /> {tr("Add resident")}
                 </Btn>
               )
             }
@@ -176,16 +186,18 @@ export function Household({
               <div className="list-row" key={p.id}>
                 <Avatar name={p.name} idx={i} />
                 <div className="list-text">
-                  <b>{p.name}</b>
+                  <b>{displayRecord(p.name)}</b>
                   <small>
-                    {p.relation} · Age {p.age}
-                    {p.ration ? " · On ration card" : ""}
+                    {tr(p.relation)} · {tr("Age")} {digits(p.age)}
+                    {p.ration ? tr(" · On ration card") : ""}
                   </small>
                 </div>
                 {admin && (
                   <>
                     <button
-                      aria-label={"Edit " + p.name}
+                      aria-label={tr("Edit {name}", {
+                        name: displayRecord(p.name),
+                      })}
                       className="icon-btn"
                       onClick={() =>
                         edit({ kind: "person", houseId: h.id, id: p.id })
@@ -194,7 +206,9 @@ export function Household({
                       <Pencil size={16} />
                     </button>
                     <button
-                      aria-label={"Delete " + p.name}
+                      aria-label={tr("Delete {name}", {
+                        name: displayRecord(p.name),
+                      })}
                       className="icon-btn danger-icon"
                       onClick={() =>
                         remove({
@@ -212,7 +226,9 @@ export function Household({
               </div>
             ))}
             {!h.people.length && (
-              <Empty>No residents have been recorded for this house.</Empty>
+              <Empty>
+                {tr("No residents have been recorded for this house.")}
+              </Empty>
             )}
           </div>
         </Panel>
@@ -222,23 +238,25 @@ export function Household({
           <Panel>
             <SectionHead
               title="Tax assessment"
-              sub={"FY " + fiscalYear + " · Illustrative Panchayat rates"}
+              sub={tr("FY {year} · Illustrative Panchayat rates", {
+                year: digits(fiscalYear),
+              })}
               action={<Status house={h} />}
             />
             <div className="table-scroll">
               <table>
                 <thead>
                   <tr>
-                    <th>Tax</th>
-                    <th>Assessed</th>
-                    <th>Paid</th>
-                    <th>Balance</th>
+                    <th>{tr("Tax")}</th>
+                    <th>{tr("Assessed")}</th>
+                    <th>{tr("Paid")}</th>
+                    <th>{tr("Balance")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {taxTypes.map((t, i) => (
                     <tr key={t}>
-                      <td>{t}</td>
+                      <td>{tr(t)}</td>
                       <td>{money(h.taxes[i])}</td>
                       <td>{money(h.taxes[i] - outstanding(h)[i])}</td>
                       <td>{money(outstanding(h)[i])}</td>
@@ -248,17 +266,17 @@ export function Household({
               </table>
             </div>
             <div className="tax-total">
-              <b>Total outstanding</b>
+              <b>{tr("Total outstanding")}</b>
               <b>{money(due(h))}</b>
             </div>
             <div className="pad-x pad-b action-row">
               {due(h) > 0 && (
                 <Btn onClick={() => pay(h)}>
-                  <Wallet size={15} /> Pay taxes
+                  <Wallet size={15} /> {tr("Pay taxes")}
                 </Btn>
               )}
               <Btn tone="soft" onClick={() => run(() => demandPdf(h))}>
-                <Download size={15} /> Tax statement
+                <Download size={15} /> {tr("Tax statement")}
               </Btn>
             </div>
           </Panel>
@@ -279,16 +297,16 @@ export function Household({
                     </div>
                     <Btn
                       tone="soft"
-                      aria-label={"Download receipt " + r.id}
+                      aria-label={tr("Download receipt {id}", { id: r.id })}
                       onClick={() => run(() => receiptPdf(h, r))}
                     >
-                      <Download size={15} /> Receipt
+                      <Download size={15} /> {tr("Receipt")}
                     </Btn>
                   </div>
                 ))}
               </div>
             ) : (
-              <Empty>Receipts appear here after a demo payment.</Empty>
+              <Empty>{tr("Receipts appear here after a demo payment.")}</Empty>
             )}
           </Panel>
         </div>
@@ -300,7 +318,7 @@ export function Household({
               <span className="icon-tile ochre">
                 <Wheat />
               </span>
-              <h2>Ration provisions</h2>
+              <h2>{tr("Ration provisions")}</h2>
               <InfoRows
                 items={[
                   ["Ration category", h.card],
@@ -308,7 +326,9 @@ export function Household({
                   [
                     "Monthly NFSA allocation",
                     ["AAY", "PHH"].includes(h.card)
-                      ? rationKg(h) + " kg foodgrains"
+                      ? tr("{count} kg foodgrains", {
+                          count: digits(rationKg(h)),
+                        })
                       : "No NFSA allocation recorded",
                   ],
                 ]}
@@ -319,7 +339,7 @@ export function Household({
                 target="_blank"
                 rel="noreferrer"
               >
-                Official ration information <ExternalLink size={14} />
+                {tr("Official ration information")} <ExternalLink size={14} />
               </a>
             </div>
           </Panel>
@@ -328,12 +348,13 @@ export function Household({
               <span className="icon-tile sage">
                 <HeartPulse />
               </span>
-              <h2>Medical insurance</h2>
-              <p>Mahatma Jyotirao Phule Jan Arogya Yojana</p>
+              <h2>{tr("Medical insurance")}</h2>
+              <p>{tr("Mahatma Jyotirao Phule Jan Arogya Yojana")}</p>
               <InfoRows items={[["Demo enrolment status", h.health]]} />
               <p>
-                Check covered treatment and empanelled hospitals with the scheme
-                office.
+                {tr(
+                  "Check covered treatment and empanelled hospitals with the scheme office.",
+                )}
               </p>
               <a
                 className="source-link"
@@ -341,7 +362,7 @@ export function Household({
                 target="_blank"
                 rel="noreferrer"
               >
-                Official scheme portal <ExternalLink size={14} />
+                {tr("Official scheme portal")} <ExternalLink size={14} />
               </a>
             </div>
           </Panel>
@@ -374,12 +395,14 @@ export function Login({ houseId, onLogin, staff = false, reason = "" }) {
         <span className="icon-tile sage">
           <House size={24} />
         </span>
-        <h1>{staff ? "Super admin sign-in" : "Resident sign-in"}</h1>
+        <h1>{tr(staff ? "Super admin sign-in" : "Resident sign-in")}</h1>
         <p>
-          {reason ||
-            (staff
-              ? "Manage village records, nameplates and resident complaints."
-              : "Access your family, household services and complaints.")}
+          {tr(
+            reason ||
+              (staff
+                ? "Manage village records, nameplates and resident complaints."
+                : "Access your family, household services and complaints."),
+          )}
         </p>
         <form className="form-stack" onSubmit={submit}>
           {!staff && !houseId && (
@@ -390,7 +413,7 @@ export function Login({ houseId, onLogin, staff = false, reason = "" }) {
               required
               maxLength={16}
               autoComplete="username"
-              placeholder="e.g. 799"
+              placeholder={tr("e.g. 799")}
             />
           )}
           <Field
@@ -402,25 +425,27 @@ export function Login({ houseId, onLogin, staff = false, reason = "" }) {
             inputMode="numeric"
             minLength={4}
             maxLength={6}
-            pattern="[0-9]{4,6}"
+            pattern="[0-9०-९]{4,6}"
             autoComplete="current-password"
           />
           {err && (
             <p className="error" role="alert">
-              {err}
+              {errorText(err)}
             </p>
           )}
           <Btn type="submit" disabled={busy}>
             <LogIn size={16} />
-            {busy ? "Signing in…" : "Sign in"}
+            {tr(busy ? "Signing in…" : "Sign in")}
           </Btn>
         </form>
         <div className="notice">
-          {staff
-            ? "Use the super admin demo PIN supplied by the presenter."
-            : !houseId || houseId === "sw-799"
-              ? "Demo household 799 · PIN 1234."
-              : "Enter the resident PIN issued for this house."}
+          {tr(
+            staff
+              ? "Use the super admin demo PIN supplied by the presenter."
+              : !houseId || houseId === "sw-799"
+                ? "Demo household 799 · PIN 1234."
+                : "Enter the resident PIN issued for this house.",
+          )}
         </div>
       </Panel>
     </div>

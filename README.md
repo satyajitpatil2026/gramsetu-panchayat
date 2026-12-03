@@ -4,6 +4,8 @@ A mobile-first Gram Panchayat demo for fictional Sonwadi in Satara district, Mah
 
 **[Open the public village site](https://satyajitpatil2026.github.io/gramsetu-panchayat/)** · **[Open the resident demo for house 799](https://satyajitpatil2026.github.io/gramsetu-panchayat/#/resident/sw-799)**
 
+Use the language selector in the header to switch between **English** and **मराठी** on any page. This browser remembers the choice. Forms, dates, amounts and downloaded PDFs follow the selected language. Residents can enter house numbers and PINs using either set of digits. Free-text entries, such as complaints, retain the submitted wording.
+
 ## Present the demo
 
 1. Open **Super admin sign-in** on the public village page and use demo PIN **2026**. On the dashboard select **Add household**, then open the new record and use **Residents → Add resident**. The register, totals and ration allocation reflect edits.
@@ -49,7 +51,7 @@ GitHub Actions builds and deploys each push to **main** through GitHub Pages. Th
 
 ## Implementation
 
-React, Vite, shadcn/ui components backed by Radix, Tailwind CSS, Lucide icons, qrcode and jsPDF. Fonts are self-hosted. Marathi nameplate titles use Noto Sans Devanagari. The village panorama is an original generated illustration.
+React, Vite, shadcn/ui components backed by Radix, Tailwind CSS, Lucide icons, qrcode and jsPDF. Fonts are self-hosted. Marathi text and generated documents use Noto Sans Devanagari. The village panorama is an original generated illustration.
 
 - `src/lib/register.js` defines the synthetic seed, local data repository, assessments and payments.
 - `src/lib/documents.js` generates nameplates, notices, receipts and household statements.

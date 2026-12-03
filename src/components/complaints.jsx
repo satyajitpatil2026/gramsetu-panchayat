@@ -1,3 +1,4 @@
+import { tr, digits, displayRecord, errorText } from "../lib/language";
 import React, { useState } from "react";
 import { MessageSquare, Plus, Send } from "lucide-react";
 import { PageHead, Panel, Field, Btn, go } from "./common";
@@ -31,12 +32,10 @@ export function ComplaintForm({ house, done }) {
     <>
       <PageHead
         title="Raise a complaint"
-        sub={
-          "Report a local issue to the Panchayat · House #" +
-          house.no +
-          " · Ward " +
-          house.ward
-        }
+        sub={tr(
+          "Report a local issue to the Panchayat · House #{no} · Ward {ward}",
+          { no: digits(house.no), ward: digits(house.ward) },
+        )}
       />
       <Panel className="account-panel">
         <form className="pad form-stack" onSubmit={send}>
@@ -50,11 +49,13 @@ export function ComplaintForm({ house, done }) {
             label="Location or landmark"
             required
             maxLength={100}
-            value={location}
+            value={displayRecord(location)}
             onChange={setLocation}
           />
           <div className="field">
-            <label htmlFor="complaint-details">Describe the issue</label>
+            <label htmlFor="complaint-details">
+              {tr("Describe the issue")}
+            </label>
             <textarea
               id="complaint-details"
               className="control"
@@ -64,21 +65,23 @@ export function ComplaintForm({ house, done }) {
               required
               minLength={5}
               maxLength={1200}
-              placeholder="For example, the streetlight outside the village hall has stopped working."
+              placeholder={tr(
+                "For example, the streetlight outside the village hall has stopped working.",
+              )}
             />
           </div>
           {error && (
             <p role="alert" className="error">
-              {error}
+              {errorText(error)}
             </p>
           )}
           <div className="action-row">
             <Btn type="submit" disabled={busy}>
               <Send size={15} />
-              {busy ? "Submitting…" : "Submit complaint"}
+              {tr(busy ? "Submitting…" : "Submit complaint")}
             </Btn>
             <Btn type="button" tone="soft" onClick={() => go("complaints")}>
-              My complaints
+              {tr("My complaints")}
             </Btn>
           </div>
         </form>
@@ -103,7 +106,7 @@ export function Complaints({ items, admin, run, notify }) {
         action={
           !admin && (
             <Btn onClick={() => go("new-complaint")}>
-              <Plus size={16} /> Raise a complaint
+              <Plus size={16} /> {tr("Raise a complaint")}
             </Btn>
           )
         }
@@ -111,33 +114,39 @@ export function Complaints({ items, admin, run, notify }) {
       <Panel>
         <div className="toolbar">
           <select
-            aria-label="Filter complaints by status"
+            aria-label={tr("Filter complaints by status")}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           >
             {["All statuses", ...complaintStatuses].map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {tr(s)}
+              </option>
             ))}
           </select>
         </div>
         {rows.map((c) => (
           <article className="complaint-row" key={c.id}>
             <div className="complaint-heading">
-              <h2>{c.category}</h2>
-              <span className="complaint-status">{c.status}</span>
+              <h2>{tr(c.category)}</h2>
+              <span className="complaint-status">{tr(c.status)}</span>
             </div>
             <small>
-              House #{c.houseNo} · Ward {c.ward} · {day(c.created)}
+              {tr("House #")}
+              {digits(c.houseNo)} · {tr("Ward")} {digits(c.ward)} ·{" "}
+              {day(c.created)}
             </small>
             <p>
-              <b>{c.location}</b>
+              <b>{displayRecord(c.location)}</b>
             </p>
             <p>{c.details}</p>
             {admin && (
               <label className="status-edit">
-                Update status
+                {tr("Update status")}
                 <select
-                  aria-label={"Status for " + c.location}
+                  aria-label={tr("Status for {location}", {
+                    location: displayRecord(c.location),
+                  })}
                   value={c.status}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -148,7 +157,9 @@ export function Complaints({ items, admin, run, notify }) {
                   }}
                 >
                   {complaintStatuses.map((s) => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>
+                      {tr(s)}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -159,11 +170,13 @@ export function Complaints({ items, admin, run, notify }) {
           <div className="empty">
             <MessageSquare size={23} />
             <p>
-              {items.length
-                ? "No complaints match this status."
-                : admin
-                  ? "Submitted resident complaints will appear here."
-                  : "Your household has no complaints yet."}
+              {tr(
+                items.length
+                  ? "No complaints match this status."
+                  : admin
+                    ? "Submitted resident complaints will appear here."
+                    : "Your household has no complaints yet.",
+              )}
             </p>
           </div>
         )}

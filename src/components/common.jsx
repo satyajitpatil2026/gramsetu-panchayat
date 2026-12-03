@@ -1,3 +1,4 @@
+import { tr, digits, displayRecord, getLanguage } from "../lib/language";
 import React, { useState, useEffect, useId } from "react";
 import { Landmark, ChevronRight, Search, ScanQrCode } from "lucide-react";
 import { Button } from "./ui/button";
@@ -37,8 +38,8 @@ export function Brand() {
         <Landmark size={23} />
       </div>
       <div>
-        <b>GramSetu</b>
-        <small>ग्रामसेतू</small>
+        <b>{tr("GramSetu")}</b>
+        {getLanguage() === "en" && <small lang="mr">ग्रामसेतू</small>}
       </div>
     </div>
   );
@@ -47,8 +48,8 @@ export function SectionHead({ title, sub, action }) {
   return (
     <div className="section-head">
       <div>
-        <h2>{title}</h2>
-        {sub && <p>{sub}</p>}
+        <h2>{tr(title)}</h2>
+        {sub && <p>{tr(sub)}</p>}
       </div>
       {action}
     </div>
@@ -58,8 +59,8 @@ export function PageHead({ title, sub, action }) {
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
-        {sub && <p>{sub}</p>}
+        <h1>{tr(title)}</h1>
+        {sub && <p>{tr(sub)}</p>}
       </div>
       {action}
     </div>
@@ -70,14 +71,14 @@ export function Status({ house }) {
   return (
     <Badge className={"status " + status.toLowerCase().replace(" ", "-")}>
       <i />
-      {status}
+      {tr(status)}
     </Badge>
   );
 }
 export function Avatar({ name, idx = 0 }) {
   return (
     <span aria-hidden="true" className={"avatar shade-" + (idx % 5)}>
-      {initials(name)}
+      {initials(displayRecord(name))}
     </span>
   );
 }
@@ -93,7 +94,7 @@ export function Field({ label, options, value, onChange, ...props }) {
   const id = useId();
   return (
     <div className="field">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id}>{tr(label)}</Label>
       {options ? (
         <select
           id={id}
@@ -103,7 +104,7 @@ export function Field({ label, options, value, onChange, ...props }) {
         >
           {options.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {/^\d+$/.test(o) ? digits(o) : tr(o)}
             </option>
           ))}
         </select>
@@ -128,9 +129,9 @@ export function Modal({ title, sub, close, children }) {
       }}
     >
       <DialogContent className="modal">
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle>{tr(title)}</DialogTitle>
         <DialogDescription>
-          {sub || "Update the village demonstration register."}
+          {tr(sub || "Update the village demonstration register.")}
         </DialogDescription>
         {children}
       </DialogContent>
@@ -146,8 +147,8 @@ export function SearchBox({
     <div className="searchbox">
       <Search size={17} />
       <Input
-        aria-label={placeholder}
-        placeholder={placeholder}
+        aria-label={tr(placeholder)}
+        placeholder={tr(placeholder)}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
@@ -160,11 +161,13 @@ export function HouseTable({ houses, onHouse, finance = false }) {
       <table className="register-table">
         <thead>
           <tr>
-            <th>Household</th>
-            <th>Ward</th>
-            <th className="member-col">{finance ? "Balance" : "Members"}</th>
-            <th>Tax status</th>
-            <th aria-label="Open record" />
+            <th>{tr("Household")}</th>
+            <th>{tr("Ward")}</th>
+            <th className="member-col">
+              {tr(finance ? "Balance" : "Members")}
+            </th>
+            <th>{tr("Tax status")}</th>
+            <th aria-label={tr("Open record")} />
           </tr>
         </thead>
         <tbody>
@@ -181,15 +184,18 @@ export function HouseTable({ houses, onHouse, finance = false }) {
                         onHouse(h);
                       }}
                     >
-                      {h.owner}
+                      {displayRecord(h.owner)}
                     </button>
-                    <small>House #{h.no}</small>
+                    <small>
+                      {tr("House #")}
+                      {digits(h.no)}
+                    </small>
                   </div>
                 </div>
               </td>
-              <td>{h.ward}</td>
+              <td>{digits(h.ward)}</td>
               <td className="member-col">
-                {finance ? finance(h) : h.people.length}
+                {finance ? finance(h) : digits(h.people.length)}
               </td>
               <td>
                 <Status house={h} />
@@ -203,7 +209,7 @@ export function HouseTable({ houses, onHouse, finance = false }) {
       </table>
     </div>
   ) : (
-    <Empty>No households match your search.</Empty>
+    <Empty>{tr("No households match your search.")}</Empty>
   );
 }
 export function Nameplate({ house: h, full = false }) {
@@ -229,30 +235,38 @@ export function Nameplate({ house: h, full = false }) {
           <Landmark size={15} />
           <strong lang="mr">सोनवाडी ग्रामपंचायत</strong>
         </div>
-        <div className="plate-region">SATARA DISTRICT · MAHARASHTRA</div>
+        <div className="plate-region">
+          {tr("SATARA DISTRICT · MAHARASHTRA")}
+        </div>
         <div className="plate-body">
           {qr ? (
-            <img src={qr} alt={"Scannable QR for house " + h.no} />
+            <img
+              src={qr}
+              alt={tr("Scannable QR for house {no}", { no: digits(h.no) })}
+            />
           ) : (
             <div className="qr-wait" />
           )}
           <div>
-            <small>HOUSE NO.</small>
-            <strong>{h.no}</strong>
-            <b>{h.owner}</b>
+            <small>{tr("HOUSE NO.")}</small>
+            <strong>{digits(h.no)}</strong>
+            <b>{displayRecord(h.owner)}</b>
             <span>
-              Ward {h.ward} · {h.address}
+              {tr("Ward")} {digits(h.ward)} · {displayRecord(h.address)}
             </span>
             {full && (
               <span>
-                {h.families} household(s) · {h.people.length} residents ·{" "}
-                {h.card}
+                {tr("{families} household(s) · {people} residents · {card}", {
+                  families: digits(h.families),
+                  people: digits(h.people.length),
+                  card: tr(h.card),
+                })}
               </span>
             )}
           </div>
         </div>
         <div className="plate-foot">
-          <ScanQrCode size={12} /> Scan for household services
+          <ScanQrCode size={12} /> {tr("Scan for household services")}
         </div>
       </div>
     </div>
@@ -264,24 +278,23 @@ export function Pager({ page, setPage, count, size = 12 }) {
     <div className="pager">
       <span>
         {count
-          ? (page - 1) * size +
-            1 +
-            "–" +
-            Math.min(page * size, count) +
-            " of " +
-            count
-          : "0 results"}
+          ? tr("{start}–{end} of {count}", {
+              start: digits((page - 1) * size + 1),
+              end: digits(Math.min(page * size, count)),
+              count: digits(count),
+            })
+          : tr("0 results")}
       </span>
       <div>
         <Btn tone="soft" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-          Previous
+          {tr("Previous")}
         </Btn>
         <Btn
           tone="soft"
           disabled={page >= pages}
           onClick={() => setPage(page + 1)}
         >
-          Next
+          {tr("Next")}
         </Btn>
       </div>
     </div>
@@ -292,8 +305,12 @@ export function InfoRows({ items }) {
     <dl className="info-rows">
       {items.map(([a, b]) => (
         <div key={a}>
-          <dt>{a}</dt>
-          <dd>{b}</dd>
+          <dt>{tr(a)}</dt>
+          <dd>
+            {typeof b === "number" || /^\d+$/.test(b)
+              ? digits(b)
+              : tr(displayRecord(b))}
+          </dd>
         </div>
       ))}
     </dl>

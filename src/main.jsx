@@ -1,4 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import {
+  tr,
+  getLanguage,
+  subscribeLanguage,
+  setLanguage,
+  localizeValidation,
+  clearValidation,
+  errorText,
+} from "./lib/language";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -18,6 +32,7 @@ import {
   CheckCircle2,
   X,
   FlaskConical,
+  Languages,
   MessageSquare,
   LogIn,
 } from "lucide-react";
@@ -111,6 +126,7 @@ function viewRoute(requested, session, id) {
 }
 const narrowScreen = window.matchMedia("(max-width: 900px)");
 function App() {
+  const language = useSyncExternalStore(subscribeLanguage, getLanguage);
   const [path, changePath] = useState(route),
     [view, setView] = useState({ session: { role: "guest" }, data: null }),
     [loadError, setLoadError] = useState(""),
@@ -297,14 +313,14 @@ function App() {
             <Landmark size={17} />
           </span>
           <div>
-            <b>Sonwadi</b>
-            <small>Gram Panchayat</small>
+            <b>{tr("Sonwadi")}</b>
+            <small>{tr("Gram Panchayat")}</small>
           </div>
         </div>
-        <nav aria-label="Village menu">
+        <nav aria-label={tr("Village menu")}>
           {navGroups.map(([label, items]) => (
             <div className="nav-group" key={label}>
-              <h3>{label}</h3>
+              <h3>{tr(label)}</h3>
               {items.map(([key, name, Icon]) => (
                 <a
                   href={"#/" + key}
@@ -332,7 +348,7 @@ function App() {
                   onClick={() => setDrawer(false)}
                 >
                   <Icon size={18} />
-                  <span>{name}</span>
+                  <span>{tr(name)}</span>
                 </a>
               ))}
             </div>
@@ -341,33 +357,37 @@ function App() {
         <div className="side-bottom">
           {admin && (
             <a href="#/home" className="portal-link">
-              <Landmark size={17} /> Public village page{" "}
+              <Landmark size={17} /> {tr("Public village page")}{" "}
               <ExternalLink size={13} />
             </a>
           )}
           {admin && (
             <a href="#/workspace" className="demo-link">
-              <FlaskConical size={14} /> Demo workspace
+              <FlaskConical size={14} /> {tr("Demo workspace")}
             </a>
           )}
           <div className="identity">
             <span className="admin-avatar">
-              {admin ? "AD" : session.role === "resident" ? "RS" : "GP"}
+              {tr(admin ? "AD" : session.role === "resident" ? "RS" : "GP")}
             </span>
             <div>
               <b>
-                {admin
-                  ? "Super admin"
-                  : session.role === "resident"
-                    ? "Resident"
-                    : "Guest"}
+                {tr(
+                  admin
+                    ? "Super admin"
+                    : session.role === "resident"
+                      ? "Resident"
+                      : "Guest",
+                )}
               </b>
-              <small>{admin ? "Panchayat office" : "Citizen services"}</small>
+              <small>
+                {tr(admin ? "Panchayat office" : "Citizen services")}
+              </small>
             </div>
             {session.role !== "guest" && (
               <button
                 className="icon-btn"
-                aria-label="Sign out"
+                aria-label={tr("Sign out")}
                 onClick={signOut}
               >
                 <LogOut size={15} />
@@ -383,8 +403,8 @@ function App() {
       ? "My complaints"
       : titles[chosenRoute] || "Page unavailable";
   useEffect(() => {
-    document.title = title + " · GramSetu";
-  }, [title]);
+    document.title = tr(title) + " · " + tr("GramSetu");
+  }, [title, language]);
   const addHouse = () => edit({ kind: "house" });
   let content;
   if (!data)
@@ -393,12 +413,12 @@ function App() {
         <div className="pad">
           {loadError ? (
             <>
-              <h2>Unable to open the demo register</h2>
-              <p>{loadError}</p>
-              <Btn onClick={() => location.reload()}>Retry</Btn>
+              <h2>{tr("Unable to open the demo register")}</h2>
+              <p>{errorText(loadError)}</p>
+              <Btn onClick={() => location.reload()}>{tr("Retry")}</Btn>
             </>
           ) : (
-            <p>Opening the village register…</p>
+            <p>{tr("Opening the village register…")}</p>
           )}
         </div>
       </Panel>
@@ -424,11 +444,15 @@ function App() {
     content = (
       <Panel>
         <div className="pad">
-          <h1>Access restricted</h1>
+          <h1>{tr("Access restricted")}</h1>
           <p>
-            Your resident account opens your own household and family records.
+            {tr(
+              "Your resident account opens your own household and family records.",
+            )}
           </p>
-          <Btn onClick={() => go(householdRoute)}>Open my household</Btn>
+          <Btn onClick={() => go(householdRoute)}>
+            {tr("Open my household")}
+          </Btn>
         </div>
       </Panel>
     );
@@ -506,8 +530,8 @@ function App() {
     content = (
       <Panel>
         <div className="pad">
-          <h1>Page unavailable</h1>
-          <Btn onClick={() => go("overview")}>Open overview</Btn>
+          <h1>{tr("Page unavailable")}</h1>
+          <Btn onClick={() => go("overview")}>{tr("Open overview")}</Btn>
         </div>
       </Panel>
     );
@@ -528,7 +552,11 @@ function App() {
   }
   return (
     <DialogNavigationContext.Provider value={bottomNav}>
-      <div className={"app " + (collapsed ? "sidebar-collapsed" : "")}>
+      <div
+        className={"app " + (collapsed ? "sidebar-collapsed" : "")}
+        onInvalidCapture={localizeValidation}
+        onInputCapture={clearValidation}
+      >
         <a
           href="#main-content"
           className="skip-link"
@@ -537,7 +565,7 @@ function App() {
             main.current?.focus();
           }}
         >
-          Skip to content
+          {tr("Skip to content")}
         </a>
         <aside className="sidebar">{navigation()}</aside>
         <Dialog open={drawer} onOpenChange={setDrawer}>
@@ -549,9 +577,11 @@ function App() {
               toggleRef.current?.focus({ preventScroll: true });
             }}
           >
-            <DialogTitle className="sr-only">Village navigation</DialogTitle>
+            <DialogTitle className="sr-only">
+              {tr("Village navigation")}
+            </DialogTitle>
             <DialogDescription className="sr-only">
-              Choose a village service.
+              {tr("Choose a village service.")}
             </DialogDescription>
             {navigation()}
           </DialogContent>
@@ -561,7 +591,7 @@ function App() {
             <button
               ref={toggleRef}
               className="icon-btn sidebar-toggle"
-              aria-label="Toggle navigation"
+              aria-label={tr("Toggle navigation")}
               aria-expanded={mobile ? drawer : !collapsed}
               onClick={() => (mobile ? setDrawer(true) : collapse(!collapsed))}
             >
@@ -569,17 +599,32 @@ function App() {
             </button>
             <i className="top-rule" />
             <span className="crumb-first">
-              {admin ? "Workspace" : "Village portal"}
+              {tr(admin ? "Workspace" : "Village portal")}
             </span>
             <ChevronRight size={13} className="crumb-arrow" />
-            <b className="crumb-last">{title}</b>
+            <b className="crumb-last">{tr(title)}</b>
             <div className="top-right">
+              <label className="language-control">
+                <Languages aria-hidden="true" size={16} />
+                <select
+                  aria-label="Language / भाषा"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                >
+                  <option lang="en" value="en">
+                    English
+                  </option>
+                  <option lang="mr" value="mr">
+                    मराठी
+                  </option>
+                </select>
+              </label>
               <span className="header-date">
                 <CalendarDays size={15} />
                 {day(new Date())}
               </span>
               <span className="demo-badge">
-                <i /> Demo mode
+                <i /> {tr("Demo mode")}
               </span>
             </div>
           </header>
@@ -587,8 +632,8 @@ function App() {
             {content}
           </main>
           <footer className="footer">
-            <span>GramSetu · Sonwadi Gram Panchayat</span>
-            <span>Satara, Maharashtra</span>
+            <span>{tr("GramSetu · Sonwadi Gram Panchayat")}</span>
+            <span>{tr("Satara, Maharashtra")}</span>
           </footer>
         </div>
         {!drawer && !modal && !addFromRoute && bottomNav}
@@ -610,8 +655,11 @@ function App() {
         {toast && (
           <div className={"toast " + (toast.bad ? "bad" : "")} role="status">
             <CheckCircle2 size={18} />
-            {toast.message}
-            <button aria-label="Dismiss message" onClick={() => setToast(null)}>
+            {toast.bad ? errorText(toast.message) : tr(toast.message)}
+            <button
+              aria-label={tr("Dismiss message")}
+              onClick={() => setToast(null)}
+            >
               <X size={14} />
             </button>
           </div>
